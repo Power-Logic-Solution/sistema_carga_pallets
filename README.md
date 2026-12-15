@@ -1,0 +1,21 @@
+# Sistema de carga de pallets
+
+Aplicación web de **Power Logic Solutions** para planificar la carga de pallets en camión.
+
+## Qué hace
+- **Cargar listado:** pegar desde Excel o subir un archivo Excel/CSV con los productos (producto, categoría, cantidad, medidas, peso, entrega).
+- **Pallets:** calcula cuántas cajas entran por capa y por pallet, arma pallets mixtos solo con productos compatibles y muestra cómo acomodar cada pallet (vista desde arriba y de costado).
+- **Qué poner con qué:** muestra qué productos pueden ir juntos y cuáles no.
+- **Plan del camión:** ubica los pallets según el cubicaje del camión. La última entrega va al fondo y la primera junto a la puerta.
+- **Restricciones:** matriz editable entre categorías con 4 niveles: juntos, otro pallet, separar en el camión, otro camión. Por ejemplo, inflamables con aceites u oxidantes.
+- **Camión y pallet:** medidas de camiones y pallets típicos o personalizados.
+- **Copia de seguridad:** permite descargar y cargar los datos en un archivo.
+
+Los datos se guardan en el navegador de cada usuario.
+
+> Las restricciones que vienen cargadas y las medidas de los camiones son ejemplos. Verifícalas con la hoja de seguridad (SDS) de cada producto, con la normativa de transporte de mercancías peligrosas que corresponda y con las medidas reales del camión.
+
+## Uso
+Es un solo archivo `index.html`, sin instalación. Se puede publicar con GitHub Pages o abrir directamente en el navegador.
+
+Contacto: Power Logic Solutions · Cel. 73790000
