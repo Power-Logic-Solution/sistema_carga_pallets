@@ -2,7 +2,7 @@
 <html lang="es"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Carga de pallets</title>
-<meta name="claude:search" content="Planificador de carga de pallets en camión: se pega o sube un listado de productos desde Excel y calcula cuántas cajas entran por pallet, cómo acomodar los pallets según el cubicaje del camión y respeta restricciones para no mezclar productos incompatibles, como inflamables con aceites u oxidantes. Muestra una vista superior del camión con cada pallet numerado, porcentaje de piso, volumen y peso, y una matriz editable de compatibilidad. Parecido a un software de estiba o load planner.">
+<meta name="claude:search" content="Planificador de carga de pallets en camión: se pega o sube un listado de productos desde Excel y calcula cuántas cajas entran por pallet, cómo acomodar los pallets según el cubicaje del camión y respeta restricciones para no mezclar productos incompatibles, como inflamables con aceites u oxidantes. Genera una hoja de armado paso a paso para los obreros y muestra una vista superior del camión con cada pallet numerado, porcentaje de piso, volumen y peso, y una matriz editable de compatibilidad. Parecido a un software de estiba o load planner.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -91,13 +91,27 @@ textarea{font:15px/1.45 ui-monospace,Consolas,monospace;width:100%;padding:10px;
 .grp{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
 .grp span{border:1px solid var(--line);padding:6px 10px;background:var(--card);font-size:15px}
 .bad td{color:var(--red)}
+.btnl{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+.wk{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px;margin-top:16px}
+.wkc h4{align-items:center}
+.wkc .pn{font:700 44px/1 "Inter Tight",Inter,sans-serif;color:var(--ink)}
+.wkc.dn{opacity:.55}
+.steps{margin:10px 0 0;padding:0;list-style:none;font-size:16px}
+.steps li{margin:0 0 10px}
+.stp{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:center}
+.stp svg{width:100%;height:auto;display:block}
+svg .bn{text-anchor:middle;dominant-baseline:middle;font-weight:700;font-family:Inter,Arial,sans-serif}
+.fin{margin:6px 0 10px;font-size:15px}
+.okb{width:100%;min-height:52px;font-size:17px}
+.okb.on{background:#2f9e44;border-color:#2f9e44;color:#fff}
+@media print{header,.noprint,.okb,.toast{display:none!important}body{background:#fff;color:#000}main{padding:0}.wk{grid-template-columns:1fr 1fr}.pc{break-inside:avoid;background:#fff}.wkc.dn{opacity:1}}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--top);color:#fff;padding:12px 18px;font-size:15px;z-index:9;max-width:90vw}
 @media(max-width:600px){table{font-size:14px}}
 @media (prefers-reduced-motion:no-preference){.bar i{transition:width .3s}}
 </style>
 <script type="application/json" id="data">{"stamp":0,"truck":{"preset":"semi","L":1360,"W":245,"H":270,"kg":25000},"pallet":{"preset":"euro","L":120,"W":80,"h":15,"maxH":180,"maxKg":1000,"tare":25},"stackPallets":false,"cats":[{"id":"gen","name":"Carga general","color":"#8a949c"},{"id":"ali","name":"Alimentos","color":"#2f9e44"},{"id":"inf","name":"Inflamables","color":"#e8251a"},{"id":"ace","name":"Aceites y lubricantes","color":"#c27c0e"},{"id":"oxi","name":"Oxidantes","color":"#f2c200"},{"id":"cor","name":"Corrosivos","color":"#7048e8"},{"id":"tox","name":"Tóxicos","color":"#5c6770"},{"id":"gas","name":"Gases","color":"#1c7ed6"}],"rules":{"ace|inf":2,"inf|oxi":3,"ali|inf":3,"ali|tox":3,"ali|cor":2,"ace|oxi":3,"cor|inf":2,"gas|inf":2,"cor|oxi":2,"inf|tox":1,"ace|ali":1,"ali|oxi":2,"gas|oxi":2},"prods":[{"id":"p1","name":"Alcohol en gel 1 L (caja x12)","cat":"inf","l":30,"w":20,"h":25,"kg":12,"stack":true},{"id":"p2","name":"Thinner 4 L (caja x4)","cat":"inf","l":40,"w":30,"h":30,"kg":16,"stack":true},{"id":"p3","name":"Aceite de motor 5 L (caja x4)","cat":"ace","l":40,"w":30,"h":28,"kg":19,"stack":true},{"id":"p4","name":"Aceite comestible 1 L (caja x12)","cat":"ali","l":35,"w":25,"h":30,"kg":12,"stack":true},{"id":"p5","name":"Arroz 5 kg (fardo x5)","cat":"ali","l":60,"w":40,"h":15,"kg":25,"stack":true},{"id":"p6","name":"Lavandina 2 L (caja x6)","cat":"cor","l":35,"w":25,"h":30,"kg":13,"stack":true},{"id":"p7","name":"Detergente en polvo (caja)","cat":"gen","l":40,"w":30,"h":25,"kg":10,"stack":true},{"id":"p8","name":"Fertilizante nitrato 25 kg","cat":"oxi","l":60,"w":40,"h":15,"kg":25,"stack":true},{"id":"p9","name":"Focos LED (caja frágil)","cat":"gen","l":50,"w":40,"h":30,"kg":4,"stack":false}],"order":[{"pid":"p4","qty":200,"stop":1},{"pid":"p3","qty":150,"stop":1},{"pid":"p7","qty":100,"stop":1},{"pid":"p1","qty":120,"stop":2},{"pid":"p2","qty":60,"stop":2},{"pid":"p9","qty":20,"stop":2},{"pid":"p5","qty":80,"stop":3},{"pid":"p6","qty":90,"stop":3},{"pid":"p8","qty":40,"stop":3}]}</script>
 </head><body>
-<div id="shell"><header class="band"><div class="hrow"><h1>Carga de pallets</h1><div class="row" style="margin:0"><span class="st" id="st">Ejemplo cargado</span><button type="button" data-a="undo" id="bUndo">Deshacer</button><button type="button" class="pri" data-a="save" id="bSave">Guardar</button></div></div><nav id="nav"><a href="#listado">Cargar listado</a><a href="#pallets">Pallets</a><a href="#plan">Plan del camión</a><a href="#pedido">Pedido</a><a href="#productos">Productos</a><a href="#restricciones">Restricciones</a><a href="#camion">Camión y pallet</a></nav></header><main class="band" id="app"></main></div>
+<div id="shell"><header class="band"><div class="hrow"><h1>Carga de pallets</h1><div class="row" style="margin:0"><span class="st" id="st">Ejemplo cargado</span><button type="button" data-a="undo" id="bUndo">Deshacer</button><button type="button" class="pri" data-a="save" id="bSave">Guardar</button></div></div><nav id="nav"><a href="#nuevo">Nuevo pedido</a><a href="#armado">Hoja de armado</a><a href="#pallets">Qué va con qué</a><a href="#plan">Plan del camión</a><a href="#productos">Productos</a><a href="#restricciones">Restricciones</a><a href="#camion">Camión y pallet</a></nav></header><main class="band" id="app"></main></div>
 <script>
 {
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -274,48 +288,61 @@ function splitRows(text){const lines=text.replace(/\r/g,'').split('\n').filter(l
   const f=lines[0],d=f.includes('\t')?'\t':(f.split(';').length>f.split(',').length?';':',');
   return lines.map(l=>{const out=[];let cur='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(ch==='"'){if(q&&l[i+1]==='"'){cur+='"';i++}else q=!q}else if(ch===d&&!q){out.push(cur);cur=''}else cur+=ch}out.push(cur);return out.map(x=>x.trim())})}
 const COLS=[['name',/prod|nombre|descrip|articulo|item|material|sku/],['cat',/categ|clase|tipo|grupo|riesgo/],['qty',/cant|qty|cajas|bultos|unid/],['dim',/medida|dimens/],['l',/^larg|^long|^l$|^l \(/],['w',/^anch|^w$|^a$/],['h',/^alt|^h$/],['kg',/peso|kg/],['stop',/entrega|parada|destino|cliente|orden/],['stack',/apil/],['frag',/fragil/]];
+const U='(?:cajas?|cjs?|cj|u|und|unid(?:ades)?|bultos?|pzas?|piezas?)';
+function freeRow(t){t=String(t).replace(/^[\s\-•*·]+/,'').trim();
+  let m=t.match(new RegExp('^(\\d+(?:[.,]\\d+)?)\\s*(?:x\\s*)?'+U+'?\\.?\\s*(?:de\\s+)?(.+)$','i'));if(m)return[m[2].trim(),'',m[1]];
+  m=t.match(new RegExp('^(.+?)[\\s:=\\-x×]+(\\d+(?:[.,]\\d+)?)\\s*'+U+'?\\.?\\s*$','i'));if(m)return[m[1].trim(),'',m[2]];return[t,'','']}
+function findProd(name){const n=norm(name);let p=S.prods.find(x=>norm(x.name)===n);if(p)return p;
+  const c=S.prods.filter(x=>{const m=norm(x.name);return m.includes(n)||n.includes(m)});if(c.length===1)return c[0];
+  const tk=n.split(/[^a-z0-9]+/).filter(t=>t.length>2);if(!tk.length)return null;let best=null,bs=0;
+  for(const x of S.prods){const m=norm(x.name),hit=tk.filter(t=>m.includes(t)).length/tk.length;if(hit>bs){bs=hit;best=x}}return bs>=.6?best:null}
+const missOf=r=>[!r.qty&&'cantidad',!(r.l&&r.w&&r.h)&&'medidas',!r.kg&&'peso'].filter(Boolean);
 function parseList(text){const rows=splitRows(text);if(!rows.length)return[];
-  let idx={},head=false;rows[0].forEach((c,i)=>{const n=norm(c);for(const [k,re] of COLS)if(idx[k]===undefined&&re.test(n)){idx[k]=i;head=true;break}});
-  if(!head||idx.name===undefined)idx={name:0,cat:1,qty:2,l:3,w:4,h:5,kg:6,stop:7};
-  const body=head?rows.slice(1):rows,stops=[];
-  return body.map(r=>{const g=k=>idx[k]===undefined?'':r[idx[k]];const name=String(g('name')).trim();if(!name)return null;
-    const ex=S.prods.find(p=>norm(p.name)===norm(name));let l=num(g('l')),w=num(g('w')),h=num(g('h'));
+  let idx={},hits=0;rows[0].forEach((c,i)=>{const n=norm(c);for(const [k,re] of COLS)if(idx[k]===undefined&&re.test(n)){idx[k]=i;hits++;break}});
+  const head=hits>=2&&idx.name!==undefined;if(!head)idx={name:0,cat:1,qty:2,l:3,w:4,h:5,kg:6,stop:7};
+  const body=(head?rows.slice(1):rows).map(r=>r.filter(c=>c!=='').length===1&&r[0]?freeRow(r[0]):r),stops=[];
+  return body.map(r=>{const g=k=>idx[k]===undefined?'':(r[idx[k]]??'');const name=String(g('name')).trim();if(!name)return null;
+    const ex=findProd(name);let l=num(g('l')),w=num(g('w')),h=num(g('h'));
     if(idx.dim!==undefined){const m=String(g('dim')).replace(/,/g,'.').match(/([\d.]+)\s*[x×*]\s*([\d.]+)\s*[x×*]\s*([\d.]+)/i);if(m){l=+m[1];w=+m[2];h=+m[3]}}
     const kg=num(g('kg'))||ex?.kg||0;l=l||ex?.l||0;w=w||ex?.w||0;h=h||ex?.h||0;
     const ct=String(g('cat')).trim();let cat=ct?matchCat(ct):null;if(!cat&&ex)cat=ex.cat;
-    let st=g('stop'),stop=num(st);if(!stop&&String(st).trim()){const k=norm(st);if(!stops.includes(k))stops.push(k);stop=stops.indexOf(k)+1}if(!stop)stop=1;
+    let st=g('stop'),stop=num(st);const stopName=!stop&&String(st).trim()?String(st).trim():'';if(!stop&&String(st).trim()){const k=norm(st);if(!stops.includes(k))stops.push(k);stop=stops.indexOf(k)+1}if(!stop)stop=1;
     let stack=ex?ex.stack:true;if(idx.stack!==undefined&&String(g('stack')).trim())stack=!/^(no|n|0|false|falso)$/.test(norm(g('stack')));if(idx.frag!==undefined&&/^(si|s|x|1|true)$/.test(norm(g('frag'))))stack=false;
     const qty=Math.floor(num(g('qty')));
     const miss=[!qty&&'cantidad',!(l&&w&&h)&&'medidas',!kg&&'peso'].filter(Boolean);
-    return{name,ex:!!ex,ct,cat,newCat:!cat&&ct?ct:'',qty,l,w,h,kg,stop,stack,miss}}).filter(Boolean)}
+    return{name:ex?ex.name:name,stopName,ex:!!ex,ct,cat,newCat:!cat&&ct?ct:'',qty,l,w,h,kg,stop,stack,miss}}).filter(Boolean)}
 
 function listTSV(){return ['Producto\tCategoría\tCantidad\tLargo cm\tAncho cm\tAlto cm\tPeso kg\tEntrega\tApilable',...S.order.map(o=>{const p=prod(o.pid);return p?[p.name,cat(p.cat).name,o.qty,p.l,p.w,p.h,p.kg,o.stop,p.stack?'si':'no'].join('\t'):''}).filter(Boolean)].join('\n')}
 
-function vListado(){return `<h2>Cargar listado</h2><p class="muted">Copia las columnas desde Excel y pégalas aquí, o sube el archivo. Columnas: Producto, Categoría, Cantidad, Largo, Ancho, Alto (cm), Peso (kg), Entrega y Apilable. Si el producto ya está en Productos, basta con Producto y Cantidad. Las medidas también pueden ir en una sola columna "Medidas" como 40x30x25.</p>
-  <div class="row"><label class="filebtn">Subir Excel o CSV<input type="file" id="file" accept=".xlsx,.xls,.csv,.txt"></label><button type="button" data-a="tpl">Copiar plantilla para Excel</button></div>
-  <label for="paste">Listado (puedes pegar encima)</label><textarea id="paste" rows="11" spellcheck="false">${esc(listTSV())}</textarea>
-  <div class="row"><button type="button" class="pri" data-a="parse">Revisar listado</button><span class="muted" id="fmsg"></span></div><div id="prev"></div>`}
+function vNuevo(){return `<h2>Nuevo pedido</h2><p class="muted">Pega el pedido tal como te llegó (Excel, WhatsApp o correo): un producto por línea con su cantidad. Los productos guardados se reconocen solos; si hay uno nuevo, te pide sus medidas una sola vez.</p>
+  <div class="form" style="max-width:560px"><div style="grid-column:1/-1"><label for="ref">Pedido o cliente</label><input id="ref" placeholder="Ej.: Pedido 1045, Distribuidora Sur"></div></div>
+  <label for="paste" style="margin-top:12px">Pedido</label><textarea id="paste" rows="9" spellcheck="false" placeholder="120 Aceite de motor 5 L&#10;Thinner 4 L: 60&#10;200 cajas de aceite comestible"></textarea>
+  <div class="row"><button type="button" class="pri" data-a="parse" style="min-height:52px;font-size:17px;padding:0 26px">Armar pallets</button><label class="filebtn">Subir Excel o CSV<input type="file" id="file" accept=".xlsx,.xls,.csv,.txt"></label><button type="button" data-a="tpl">Copiar plantilla</button><span class="muted" id="fmsg"></span></div><div id="prev"></div>
+  <h3>Pedido actual${S.ref?': '+esc(S.ref):''}</h3>${vPedido().replace(/^<h2>[\s\S]*?<\/h2><p class="muted">[\s\S]*?<\/p>/,'')}`}
 
 function showPreview(){const pr=$('#prev');if(!parsed){pr.innerHTML='';return}
-  if(!parsed.length){pr.innerHTML='<p class="warn">No se encontraron filas con nombre de producto.</p>';return}
-  const okN=parsed.filter(r=>!r.miss.length).length,nc=[...new Set(parsed.map(r=>r.newCat).filter(Boolean))];
-  pr.innerHTML=`<h3>${okN} de ${parsed.length} filas listas</h3>${nc.length?`<p class="note">Categorías nuevas que se van a crear: ${nc.map(esc).join(', ')}. Después ponles sus restricciones en la pestaña Restricciones.</p>`:''}
-  <div class="scroll"><table><thead><tr><th>Producto</th><th>Categoría</th><th class="n">Cant.</th><th class="n">Medidas cm</th><th class="n">Peso</th><th class="n">Entrega</th><th>Estado</th></tr></thead><tbody>${parsed.map(r=>`<tr class="${r.miss.length?'bad':''}"><td>${esc(r.name)}${r.ex?' <span class="muted">(ya existe)</span>':''}</td><td>${r.cat?`<i class="chip" style="background:${esc(cat(r.cat).color)}"></i>${esc(cat(r.cat).name)}`:r.newCat?esc(r.newCat)+' <span class="muted">(nueva)</span>':'<span class="muted">Carga general</span>'}</td><td class="n">${r.qty||'–'}</td><td class="n">${r.l&&r.w&&r.h?`${r.l}×${r.w}×${r.h}`:'–'}</td><td class="n">${r.kg?r.kg+' kg':'–'}</td><td class="n">${r.stop}</td><td>${r.miss.length?'Falta '+r.miss.join(', '):'OK'}</td></tr>`).join('')}</tbody></table></div>
-  <div class="row"><button type="button" class="pri" data-a="importList"${okN?'':' disabled'}>Armar pallets con ${okN} producto${okN===1?'':'s'}</button>${okN<parsed.length?'<span class="muted">Las filas en rojo no se usan hasta completar lo que falta.</span>':''}</div>`}
+  if(!parsed.length){pr.innerHTML='<div class="warn">No encontré productos. Escribe un producto por línea con su cantidad, por ejemplo: 120 Aceite de motor.</div>';return}
+  const bad=parsed.map((r,i)=>[r,i]).filter(([r])=>r.miss.length),okN=parsed.length-bad.length;
+  const copts=sel=>S.cats.map(c=>`<option value="${esc(c.id)}"${c.id===sel?' selected':''}>${esc(c.name)}</option>`).join('');
+  const inp=(i,k,v,l)=>`<td style="width:90px"><input type="number" min="0" step="any" id="m-${k}-${i}" data-m="${i}.${k}" value="${v||''}" aria-label="${l}" placeholder="${l}"></td>`;
+  pr.innerHTML=`<div class="warn"><b>${bad.length} producto${bad.length>1?'s':''} sin datos.</b> Completa lo que falta una sola vez: queda guardado para los próximos pedidos.</div>
+  <div class="scroll"><table><thead><tr><th>Producto</th><th>Categoría</th><th class="n">Cajas</th><th class="n">Largo cm</th><th class="n">Ancho cm</th><th class="n">Alto cm</th><th class="n">Peso kg</th></tr></thead><tbody>${bad.map(([r,i])=>`<tr><td><b>${esc(r.name)}</b>${r.newCat?`<br><span class="muted">Categoría nueva: ${esc(r.newCat)}</span>`:''}</td><td style="min-width:170px"><select id="m-cat-${i}" data-m="${i}.cat">${r.newCat?`<option value="">${esc(r.newCat)} (nueva)</option>`:''}${copts(r.cat||(r.newCat?'':'gen'))}</select></td>${inp(i,'qty',r.qty,'Cajas')}${inp(i,'l',r.l,'Largo')}${inp(i,'w',r.w,'Ancho')}${inp(i,'h',r.h,'Alto')}${inp(i,'kg',r.kg,'Peso')}</tr>`).join('')}</tbody></table></div>
+  <div class="row"><button type="button" class="pri" data-a="importList">Armar pallets</button><span class="muted">${okN} producto${okN===1?'':'s'} reconocido${okN===1?'':'s'}. Los que queden incompletos no se incluyen.</span></div>`}
+function parseAndGo(){parsed=parseList($('#paste').value);if(parsed.length&&parsed.every(r=>!r.miss.length))importList();else showPreview()}
 
-function importList(){const rows=parsed.filter(r=>!r.miss.length);const pal=['#4dabf7','#e64980','#20c997','#fd7e14','#845ef7','#94d82d','#15aabf','#fab005'];
-  commit(()=>{S.order=[];for(const r of rows){let c=r.cat;
+function importList(){for(const r of parsed)r.miss=missOf(r);const rows=parsed.filter(r=>!r.miss.length);if(!rows.length){toast('Completa al menos un producto');return}const ref=($('#ref')?.value||'').trim();const pal=['#4dabf7','#e64980','#20c997','#fd7e14','#845ef7','#94d82d','#15aabf','#fab005'];
+  commit(()=>{S.order=[];S.done={};S.ref=ref;S.stopNames={};for(const r of rows){let c=r.cat;
     if(!c&&r.newCat){const e=S.cats.find(x=>norm(x.name)===norm(r.newCat));c=e?e.id:(S.cats.push({id:nid('c'),name:r.newCat,color:pal[S.cats.length%pal.length]}),S.cats[S.cats.length-1].id)}
     if(!c)c=S.cats.find(x=>x.id==='gen')?.id||S.cats[0].id;
     let p=S.prods.find(x=>norm(x.name)===norm(r.name));
     if(p)Object.assign(p,{cat:c,l:r.l,w:r.w,h:r.h,kg:r.kg,stack:r.stack});else{p={id:nid('p'),name:r.name,cat:c,l:r.l,w:r.w,h:r.h,kg:r.kg,stack:r.stack};S.prods.push(p)}
-    S.order.push({pid:p.id,qty:r.qty,stop:r.stop})}});
-  parsed=null;location.hash='pallets'}
+    S.order.push({pid:p.id,qty:r.qty,stop:r.stop});if(r.stopName)S.stopNames[r.stop]=r.stopName}});
+  parsed=null;if(location.hash==='#armado')render();else location.hash='armado';scrollTo(0,0)}
 
 function loadXLSX(){return new Promise((ok,ko)=>{if(window.XLSX)return ok(window.XLSX);const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=()=>ok(window.XLSX);sc.onerror=ko;document.head.appendChild(sc)})}
 async function readFile(f){const m=$('#fmsg');m.textContent='Leyendo '+f.name+'…';
   try{let text;if(/\.xlsx?$/i.test(f.name)){const X=await loadXLSX();const wb=X.read(await f.arrayBuffer());const rows=X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''});text=rows.filter(r=>r.some(c=>String(c).trim())).map(r=>r.map(c=>String(c).replace(/[\t\n]/g,' ')).join('\t')).join('\n')}else text=await f.text();
-    $('#paste').value=text;parsed=parseList(text);showPreview();m.textContent=f.name+' leído.'}
+    $('#paste').value=text;parseAndGo();m.textContent=f.name+' leído.'}
   catch(e){m.textContent='No se pudo leer el archivo. Prueba copiando y pegando desde Excel.'}}
 
 function relations(){const used=[...new Set(S.order.map(o=>prod(o.pid)).filter(Boolean).map(p=>p.cat))];
@@ -348,13 +375,39 @@ function vPallets(R){const ps=[...R.pallets].sort((a,b)=>(a.no||1e9)-(b.no||1e9)
   h+=`<h3>Cómo armar cada pallet</h3><div class="row" style="margin-top:0"><button type="button" data-a="copyPal">Copiar instrucciones</button></div><div class="pals">${ps.map(palCard).join('')}</div>`;
   return h}
 
-function copyPal(){const ps=[...R.pallets].sort((a,b)=>(a.no||1e9)-(b.no||1e9));let t='ARMADO DE PALLETS\n';
+function layerSvg(PL,PW,pt,n,col){let g=`<svg viewBox="-3 -3 ${PL+6} ${PW+6}" role="img" aria-label="Cómo acomodar la capa"><rect width="${PL}" height="${PW}" fill="#b98a55" stroke="var(--ink)" stroke-width="1.5"/>`;
+  pt.r.forEach(([x,y,w,h],k)=>{g+=k<n?`<rect x="${x+.8}" y="${y+.8}" width="${w-1.6}" height="${h-1.6}" fill="${esc(col)}" stroke="var(--ink)"/><text class="bn" x="${x+w/2}" y="${y+h/2}" style="font-size:${Math.min(w,h)*.42}px" fill="${txtOn(col)}">${k+1}</text>`:`<rect x="${x+2}" y="${y+2}" width="${w-4}" height="${h-4}" fill="none" stroke="var(--ink)" stroke-dasharray="3 3" opacity=".45"/>`});
+  return g+'</svg>'}
+const stopTxt=s=>'Entrega '+s+(S.stopNames&&S.stopNames[s]?' · '+S.stopNames[s]:'');
+function steps(p){const P=S.pallet,out=[];p.items.forEach((it,k)=>{const full=Math.floor(it.n/it.pl),rem=it.n%it.pl;out.push({it,k,full,rem})});return out}
+
+function vArmado(R){const ps=[...R.pallets].sort((a,b)=>(a.no||1e9)-(b.no||1e9)),P=S.pallet,done=S.done||{};
+  const nd=ps.filter(p=>done[p.no]).length,{pairs}=relations();
+  if(!ps.length)return `<h2>Hoja de armado</h2><p>No hay pedido cargado.</p><a class="btnl" href="#nuevo">Cargar un pedido</a>`;
+  let h=`<div class="hrow" style="align-items:flex-end"><div><h2>${S.ref?esc(S.ref)+' · ':''}${ps.length} pallet${ps.length===1?'':'s'}</h2><p class="muted" style="margin:0">${nd} de ${ps.length} listos · pallet ${P.L} × ${P.W} cm, máximo ${P.maxH} cm de alto</p></div><div class="row noprint" style="margin:0"><button type="button" data-a="print">Imprimir</button><button type="button" data-a="copyPal">Copiar para WhatsApp</button><a class="btnl" href="#nuevo">Nuevo pedido</a></div></div>
+  <div class="bar" style="height:12px;margin:12px 0 4px"><i style="width:${nd/ps.length*100}%"></i></div>`;
+  if(R.warns.length)h+=`<div class="warn"><b>Revisar</b><ul>${R.warns.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
+  if(pairs.length)h+=`<details class="note" style="max-width:none"><summary style="cursor:pointer;min-height:32px"><b>No juntar: ${pairs.length} regla${pairs.length>1?'s':''} en este pedido</b> (la app ya las respetó)</summary><ul style="margin:6px 0 0;padding-left:18px">${pairs.map(([a,b,v])=>`<li>${prodsOf(a).map(esc).join(', ')} con ${prodsOf(b).map(esc).join(', ')}: <b>${LV[v].s.toLowerCase()}</b></li>`).join('')}</ul></details>`;
+  h+=`<div class="wk">${ps.map(p=>{const st=[];
+    for(const {it,k,full,rem} of steps(p)){const col=cat(it.p.cat).color,pt=pat(P.L,P.W,it.p.l,it.p.w),enc=k?'<br><span class="muted">encima de lo anterior</span>':'';
+      if(full)st.push(`<li><div class="stp">${layerSvg(P.L,P.W,pt,it.pl,col)}<div><span class="muted">Paso ${st.length+1}</span><br><b>${full} capa${full>1?'s':''} de ${it.pl} cajas</b><br>${esc(it.p.name)}${enc}</div></div></li>`);
+      if(rem)st.push(`<li><div class="stp">${layerSvg(P.L,P.W,pt,rem,col)}<div><span class="muted">Paso ${st.length+1}</span><br><b>${full?'Última capa':'Una capa'}: ${rem} caja${rem>1?'s':''}</b><br>${esc(it.p.name)}${full?'':enc}</div></div></li>`)}
+    const dn=!!done[p.no];
+    return `<article class="pc wkc${dn?' dn':''}"><h4><span class="pn">P${p.no||'?'}</span><span>${esc(stopTxt(p.stop))}${R.trucks.length>1&&p.tk?' · camión '+p.tk:''}</span></h4><ol class="steps">${st.join('')}</ol><p class="fin">Alto final <b>${p.h} cm</b> · Peso <b>${fmt(p.kg)} kg</b>${p.up?' · va arriba de otro pallet':''}</p><button type="button" class="okb${dn?' on':''}" data-a="done" data-i="${p.no}" aria-pressed="${dn}">${dn?'✓ Listo':'Marcar listo'}</button></article>`}).join('')}</div>`;
+  if(R.trucks.length)h+=`<h3>Orden para subir al camión</h3><p class="muted">Primero los del fondo (junto a la cabina) y al final los de la puerta.</p>${R.trucks.map((t,i)=>`<p><b>${R.trucks.length>1?'Camión '+(i+1)+': ':''}</b>${t.place.flatMap(s=>[s.bot,s.top]).filter(Boolean).map(p=>'P'+p.no).join(' → ')}</p>`).join('')}`;
+  return h}
+
+function copyPal(){const ps=[...R.pallets].sort((a,b)=>(a.no||1e9)-(b.no||1e9));let t=`*${S.ref||'PEDIDO'}* · ${ps.length} pallets\n`;
+  for(const p of ps){t+=`\n*P${p.no||'?'}* · ${stopTxt(p.stop)}\n`;for(const {it,k,full,rem} of steps(p)){if(full)t+=`- ${full} capa${full>1?'s':''} de ${it.pl} cajas de ${it.p.name}${k?' (encima)':''}\n`;if(rem)t+=`- ${full?'última capa':'una capa'}: ${rem} cajas de ${it.p.name}\n`}t+=`  Alto ${p.h} cm · ${fmt(p.kg)} kg\n`}
+  if(R.trucks.length){t+='\n*Orden para subir al camión* (primero el fondo):\n';R.trucks.forEach((tk,i)=>{t+=(R.trucks.length>1?`Camión ${i+1}: `:'')+tk.place.flatMap(s=>[s.bot,s.top]).filter(Boolean).map(p=>'P'+p.no).join(' > ')+'\n'})}
+  navigator.clipboard.writeText(t).then(()=>toast('Copiado: pégalo en WhatsApp'),()=>toast('No se pudo copiar'))}
+function copyPalOld(){const ps=[...R.pallets].sort((a,b)=>(a.no||1e9)-(b.no||1e9));let t='ARMADO DE PALLETS\n';
   for(const p of ps){t+=`\nP${p.no||'?'} — ${p.h} cm, ${fmt(p.kg)} kg, entrega ${p.stop}\n`;p.items.forEach((it,k)=>{const full=Math.floor(it.n/it.pl),rem=it.n%it.pl;t+=`  ${it.n} x ${it.p.name}${p.items.length>1?(k===0?' (abajo)':k===p.items.length-1?' (arriba)':' (medio)'):''}: ${full?full+' capas de '+it.pl:''}${full&&rem?' + ':''}${rem?rem+' en la última capa':''}\n`})}
   navigator.clipboard.writeText(t).then(()=>toast('Instrucciones copiadas'),()=>toast('No se pudo copiar'))}
 
-const VIEWS={listado:vListado,pallets:vPallets,plan:vPlan,pedido:vPedido,productos:vProductos,restricciones:vRestr,camion:vCamion};
+const VIEWS={nuevo:vNuevo,armado:vArmado,listado:vNuevo,pallets:vPallets,plan:vPlan,pedido:vPedido,productos:vProductos,restricciones:vRestr,camion:vCamion};
 let R=null;
-function render(){const tab=VIEWS[location.hash.slice(1)]?location.hash.slice(1):'pallets';
+function render(){const tab=VIEWS[location.hash.slice(1)]?location.hash.slice(1):'armado';
   R=plan();$('#app').innerHTML=VIEWS[tab](R);
   for(const a of $$('#nav a'))a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+tab);
   const st=$('#st');st.textContent=dirty?'Cambios sin guardar':(S.stamp?'Guardado':'Ejemplo cargado');st.classList.toggle('dirty',dirty);
@@ -368,6 +421,7 @@ function checkPair(){const a=prod($('#ck1').value),b=prod($('#ck2').value),r=$('
 function setPath(path,val){const k=path.split('.');let o=S;for(let i=0;i<k.length-1;i++)o=o[isNaN(k[i])?k[i]:+k[i]];o[k[k.length-1]]=val}
 
 document.addEventListener('change',e=>{const el=e.target;
+  if(el.dataset.m){const [i,k]=el.dataset.m.split('.'),r=parsed&&parsed[+i];if(!r)return;if(k==='cat'){r.cat=el.value||null;if(el.value)r.newCat=''}else r[k]=num(el.value);r.miss=missOf(r);return}
   if(el.dataset.f){const v=el.type==='checkbox'?el.checked:el.type==='number'?(parseFloat(el.value)||0):el.value;
     commit(()=>{setPath(el.dataset.f,v);if(/^truck\.(L|W|H|kg)$/.test(el.dataset.f))S.truck.preset='custom';if(/^pallet\.(L|W)$/.test(el.dataset.f))S.pallet.preset='custom'});return}
   const a=el.dataset.a;
@@ -394,7 +448,9 @@ document.addEventListener('click',e=>{
   if(a==='copy')copyPlan();
   if(a==='copyPal')copyPal();
   if(a==='exp'){try{const u=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));const l=document.createElement('a');l.href=u;l.download='carga-pallets-copia.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}catch(e){toast('No se pudo descargar aquí')}}
-  if(a==='parse'){parsed=parseList($('#paste').value);showPreview()}
+  if(a==='parse')parseAndGo();
+  if(a==='done')commit(()=>{S.done=S.done||{};S.done[i]=!S.done[i]});
+  if(a==='print'){if(art)toast('Para imprimir abre el sistema desde el link de GitHub');else try{window.print()}catch(e){}}
   if(a==='importList')importList();
   if(a==='tpl')navigator.clipboard.writeText('Producto\tCategoría\tCantidad\tLargo cm\tAncho cm\tAlto cm\tPeso kg\tEntrega\tApilable\nAceite de motor 5 L\tAceites\t120\t40\t30\t28\t19\t1\tsi').then(()=>toast('Plantilla copiada: pégala en Excel'),()=>toast('No se pudo copiar'))});
 window.addEventListener('hashchange',render);
