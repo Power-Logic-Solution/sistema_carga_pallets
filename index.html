@@ -384,7 +384,7 @@ function steps(p){const P=S.pallet,out=[];p.items.forEach((it,k)=>{const full=Ma
 function vArmado(R){const ps=[...R.pallets].sort((a,b)=>(a.no||1e9)-(b.no||1e9)),P=S.pallet,done=S.done||{};
   const nd=ps.filter(p=>done[p.no]).length,{pairs}=relations();
   if(!ps.length)return `<h2>Hoja de armado</h2><p>No hay pedido cargado.</p><a class="btnl" href="#nuevo">Cargar un pedido</a>`;
-  let h=`<div class="hrow" style="align-items:flex-end"><div><h2>${S.ref?esc(S.ref)+' · ':''}${ps.length} pallet${ps.length===1?'':'s'}</h2><p class="muted" style="margin:0">${nd} de ${ps.length} listos · pallet ${P.L} × ${P.W} cm, máximo ${P.maxH} cm de alto</p></div><div class="row noprint" style="margin:0"><button type="button" data-a="print">Imprimir</button><button type="button" data-a="copyPal">Copiar para WhatsApp</button><a class="btnl" href="#nuevo">Nuevo pedido</a></div></div>
+  let h=`<div class="hrow" style="align-items:flex-end"><div><h2>${S.ref?esc(S.ref)+' · ':''}${ps.length} pallet${ps.length===1?'':'s'}</h2><p class="muted" style="margin:0">${nd} de ${ps.length} listos · pallet ${P.L} × ${P.W} cm, máximo ${P.maxH} cm de alto</p></div><div class="row noprint" style="margin:0"><button type="button" data-a="print">Imprimir</button><button type="button" class="pri" data-a="xlsAll">Excel del pedido</button><button type="button" data-a="copyPal">Copiar para WhatsApp</button><a class="btnl" href="#nuevo">Nuevo pedido</a></div></div>
   <div class="bar" style="height:12px;margin:12px 0 4px"><i style="width:${nd/ps.length*100}%"></i></div>`;
   if(R.warns.length)h+=`<div class="warn"><b>Revisar</b><ul>${R.warns.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
   if(pairs.length)h+=`<details class="note" style="max-width:none"><summary style="cursor:pointer;min-height:32px"><b>No juntar: ${pairs.length} regla${pairs.length>1?'s':''} en este pedido</b> (la app ya las respetó)</summary><ul style="margin:6px 0 0;padding-left:18px">${pairs.map(([a,b,v])=>`<li>${prodsOf(a).map(esc).join(', ')} con ${prodsOf(b).map(esc).join(', ')}: <b>${LV[v].s.toLowerCase()}</b></li>`).join('')}</ul></details>`;
@@ -393,9 +393,112 @@ function vArmado(R){const ps=[...R.pallets].sort((a,b)=>(a.no||1e9)-(b.no||1e9))
       if(full)st.push(`<li><div class="stp">${layerSvg(P.L,P.W,pt,it.pl,col)}<div><span class="muted">Paso ${st.length+1}</span><br><b>${full} capa${full>1?'s':''} de ${it.pl} cajas</b><br>${esc(it.p.name)}${enc}</div></div></li>`);
       if(rem)st.push(`<li><div class="stp">${layerSvg(P.L,P.W,pt,rem,col)}<div><span class="muted">Paso ${st.length+1}</span><br><b>${full?'Última capa':'Una capa'}: ${rem} caja${rem>1?'s':''}</b><br>${esc(it.p.name)}${full?'':enc}</div></div></li>`)}
     const dn=!!done[p.no];
-    return `<article class="pc wkc${dn?' dn':''}"><h4><span class="pn">P${p.no||'?'}</span><span>${esc(stopTxt(p.stop))}${R.trucks.length>1&&p.tk?' · camión '+p.tk:''}</span></h4><ol class="steps">${st.join('')}</ol><p class="fin">Alto final <b>${p.h} cm</b> · Peso <b>${fmt(p.kg)} kg</b>${p.up?' · va arriba de otro pallet':''}</p><button type="button" class="okb${dn?' on':''}" data-a="done" data-i="${p.no}" aria-pressed="${dn}">${dn?'✓ Listo':'Marcar listo'}</button></article>`}).join('')}</div>`;
+    return `<article class="pc wkc${dn?' dn':''}"><h4><span class="pn">P${p.no||'?'}</span><span>${esc(stopTxt(p.stop))}${R.trucks.length>1&&p.tk?' · camión '+p.tk:''}</span></h4><ol class="steps">${st.join('')}</ol><p class="fin">Alto final <b>${p.h} cm</b> · Peso <b>${fmt(p.kg)} kg</b>${p.up?' · va arriba de otro pallet':''}</p><button type="button" class="noprint" data-a="xlsOne" data-i="${p.no}" style="width:100%;margin-bottom:8px">Excel de este pallet</button><button type="button" class="okb${dn?' on':''}" data-a="done" data-i="${p.no}" aria-pressed="${dn}">${dn?'✓ Listo':'Marcar listo'}</button></article>`}).join('')}</div>`;
   if(R.trucks.length)h+=`<h3>Orden para subir al camión</h3><p class="muted">Primero los del fondo (junto a la cabina) y al final los de la puerta.</p>${R.trucks.map((t,i)=>`<p><b>${R.trucks.length>1?'Camión '+(i+1)+': ':''}</b>${t.place.flatMap(s=>[s.bot,s.top]).filter(Boolean).map(p=>'P'+p.no).join(' → ')}</p>`).join('')}`;
   return h}
+
+/* ===== Excel (.xlsx) sin librerías ===== */
+const XL=(()=>{const T=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;T[n]=c>>>0}
+  const crc=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=T[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+  const enc=new TextEncoder();
+  function zip(files){const parts=[],cen=[];let off=0;
+    for(const f of files){const nm=enc.encode(f.name),d=enc.encode(f.data),c=crc(d),h=new DataView(new ArrayBuffer(30)),ch=new DataView(new ArrayBuffer(46));
+      h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(12,0x21,true);h.setUint32(14,c,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nm.length,true);
+      ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);ch.setUint16(14,0x21,true);ch.setUint32(16,c,true);ch.setUint32(20,d.length,true);ch.setUint32(24,d.length,true);ch.setUint16(28,nm.length,true);ch.setUint32(42,off,true);
+      parts.push(new Uint8Array(h.buffer),nm,d);cen.push(new Uint8Array(ch.buffer),nm);off+=30+nm.length+d.length}
+    const cs=cen.reduce((a,b)=>a+b.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+    return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+  const xe=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'');
+  const col=n=>{let s='';while(n>0){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s};
+  return function Book(){const fonts=['<font><sz val="11"/><name val="Calibri"/></font>'],fills=['<fill><patternFill patternType="none"/></fill>','<fill><patternFill patternType="gray125"/></fill>'],
+      borders=['<border><left/><right/><top/><bottom/><diagonal/></border>'],xfs=['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'],memo={},sheets=[];
+    const add=(a,x)=>{let i=a.indexOf(x);if(i<0){a.push(x);i=a.length-1}return i};
+    const ln=(st,c)=>`<${st} style="thin"><color rgb="FF${c}"/></${st}>`;
+    const st=(o={})=>{const k=JSON.stringify(o);if(memo[k]!=null)return memo[k];
+      const f=add(fonts,`<font>${o.b?'<b/>':''}<sz val="${o.sz||11}"/>${o.fc?`<color rgb="FF${o.fc}"/>`:''}<name val="Calibri"/></font>`);
+      const fi=o.bg?add(fills,`<fill><patternFill patternType="solid"><fgColor rgb="FF${o.bg}"/><bgColor indexed="64"/></patternFill></fill>`):0;
+      const bc=o.bc||'8C959F',bd=o.bd?add(borders,o.bd==='b'?`<border><left/><right/><top/>${ln('bottom','404040')}<diagonal/></border>`:`<border>${ln('left',bc)}${ln('right',bc)}${ln('top',bc)}${ln('bottom',bc)}<diagonal/></border>`):0;
+      const al=`<alignment${o.al?` horizontal="${o.al}"`:''} vertical="center"${o.wrap?' wrapText="1"':''}/>`;
+      xfs.push(`<xf numFmtId="0" fontId="${f}" fillId="${fi}" borderId="${bd}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">${al}</xf>`);return memo[k]=xfs.length-1};
+    function sheet(name){let n=String(name).replace(/[\\\/?*\[\]:]/g,' ').slice(0,31)||'Hoja',b=n,i=2;while(sheets.some(s=>s.name===n))n=(b.slice(0,28)+' '+i++);
+      const s={name:n,rows:{},cols:{},merges:[],h:{},land:false,
+        put(r,c,v,o){(s.rows[r]=s.rows[r]||{})[c]={v,s:st(o||{})};return s},
+        merge(r1,c1,r2,c2){s.merges.push(col(c1)+r1+':'+col(c2)+r2);return s}};sheets.push(s);return s}
+    function sheetXml(s){const rs=Object.keys(s.rows).map(Number).sort((a,b)=>a-b);
+      const cols=Object.keys(s.cols).map(Number).sort((a,b)=>a-b).map(c=>`<col min="${c}" max="${c}" width="${s.cols[c]}" customWidth="1"/>`).join('');
+      const data=rs.map(r=>`<row r="${r}"${s.h[r]?` ht="${s.h[r]}" customHeight="1"`:''}>`+Object.keys(s.rows[r]).map(Number).sort((a,b)=>a-b).map(c=>{const x=s.rows[r][c],ref=col(c)+r;
+        if(x.v===''||x.v==null)return `<c r="${ref}" s="${x.s}"/>`;if(typeof x.v==='number')return `<c r="${ref}" s="${x.s}"><v>${x.v}</v></c>`;
+        return `<c r="${ref}" s="${x.s}" t="inlineStr"><is><t xml:space="preserve">${xe(x.v)}</t></is></c>`}).join('')+'</row>').join('');
+      return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews><sheetFormatPr defaultRowHeight="15"/>${cols?`<cols>${cols}</cols>`:''}<sheetData>${data}</sheetData>${s.merges.length?`<mergeCells count="${s.merges.length}">${s.merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`:''}<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="${s.land?'landscape':'portrait'}" fitToWidth="1" fitToHeight="0"/></worksheet>`}
+    function blob(){const n=sheets.length,ns='xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"',R='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+      const files=[{name:'[Content_Types].xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheets.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`},
+        {name:'_rels/.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+        {name:'xl/workbook.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook ${ns} xmlns:r="${R}"><sheets>${sheets.map((s,i)=>`<sheet name="${xe(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`},
+        {name:'xl/_rels/workbook.xml.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="${R}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${n+1}" Type="${R}/styles" Target="styles.xml"/></Relationships>`},
+        {name:'xl/styles.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet ${ns}><fonts count="${fonts.length}">${fonts.join('')}</fonts><fills count="${fills.length}">${fills.join('')}</fills><borders count="${borders.length}">${borders.join('')}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`},
+        ...sheets.map((s,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,data:sheetXml(s)}))];
+      return zip(files)}
+    return{sheet,blob}}})();
+
+const hx=c=>String(c||'#999999').replace('#','').toUpperCase().padEnd(6,'0').slice(0,6);
+const tint=(c,f)=>{const h=hx(c),n=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)).map(v=>Math.round(v+(255-v)*f));return n.map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase()};
+const fcOn=c=>txtOn('#'+hx(c))==='#ffffff'?'FFFFFF':'111111';
+const fname=b=>((S.ref&&/^pedido/i.test(S.ref)?'':b)+(S.ref?'-'+S.ref:'')).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w\-]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'').slice(0,80)||'Pedido';
+function conflictsFor(p){const mine=new Set(p.cats),out=[];
+  for(const o of S.order){const q=prod(o.pid);if(!q||mine.has(q.cat))continue;let v=0;for(const c of mine)v=Math.max(v,rule(c,q.cat));if(v)out.push(`${q.name} (${LV[v].t.toLowerCase()})`)}return[...new Set(out)]}
+const HEAD={b:true,fc:'FFFFFF',bg:'1F2933',bd:1,al:'center',wrap:true},CELL={bd:1,wrap:true},CELLC={bd:1,al:'center'};
+
+function palSheet(bk,p){const P=S.pallet,sh=bk.sheet('P'+(p.no||'?')),tot=p.items.reduce((a,i)=>a+i.n,0),W=39;
+  for(let c=1;c<=W;c++)sh.cols[c]=2.75;
+  const span=(r,c0,n,v,o)=>{sh.put(r,c0,v,o);for(let c=c0+1;c<c0+n;c++)sh.put(r,c,'',o);if(n>1)sh.merge(r,c0,r,c0+n-1)};
+  const SP=[2,11,5,3,3,3,6,4,2],row=(r,vals,os)=>{let c=1;SP.forEach((n,i)=>{span(r,c,n,vals[i],Array.isArray(os)?os[i]:os);c+=n})};
+  span(1,1,14,'PALLET P'+(p.no||'?'),{b:true,sz:22});span(1,15,W-14,S.ref?'Pedido: '+S.ref:'',{b:true,sz:12,al:'right'});sh.h[1]=34;
+  span(2,1,W,stopTxt(p.stop)+(p.tk?' · camión '+p.tk:'')+(p.up?' · va arriba de otro pallet':''),{b:true,sz:12});
+  span(3,1,W,`Pallet ${P.L} × ${P.W} cm · ${tot} cajas · alto final ${p.h} cm · peso ${fmt(p.kg)} kg`,{});
+  span(5,1,5,'Encargado:',{b:true});span(5,6,13,'',{bd:'b'});span(5,20,3,'Fecha:',{b:true,al:'right'});span(5,23,6,'',{bd:'b'});span(5,30,3,'Firma:',{b:true,al:'right'});span(5,33,7,'',{bd:'b'});sh.h[5]=24;
+  row(7,['Paso','Producto','Categoría','Cajas','Capas','Por capa','Ubicación','Caja (cm)','✓'],HEAD);sh.h[7]=30;
+  let r=8,stepN=0;const draws=[];
+  for(const {it,k,full,rem} of steps(p)){const c=cat(it.p.cat),bg=tint(c.color,.78),dim=`${it.p.l}×${it.p.w}×${it.p.h}`;
+    const add=(n,capas,porCapa,ubi,boxes)=>{stepN++;row(r,[stepN,it.p.name,c.name,n,capas,porCapa,ubi,dim,'☐'],[{...CELLC,b:true},{...CELL,b:true},{...CELL,bg},CELLC,CELLC,CELLC,CELL,{...CELLC,sz:9},{...CELLC,sz:16}]);sh.h[r]=Math.max(30,Math.ceil(it.p.name.length/26)*15+6);draws.push({step:stepN,it,boxes,c,capas});r++};
+    if(full)add(full*it.pl,full,it.pl,k?'Encima de lo anterior':'Abajo, sobre la tarima',it.pl);
+    if(rem)add(rem,1,rem,full?'Última capa, encima':(k?'Encima de lo anterior':'Abajo, sobre la tarima'),rem)}
+  row(r,['','TOTAL','',tot,'','','','',''],[{bd:1},{bd:1,b:true},{bd:1},{...CELLC,b:true},{bd:1},{bd:1},{bd:1},{bd:1},{bd:1}]);r+=2;
+  const note=t=>{span(r,1,W,t,{wrap:true});sh.h[r]=Math.max(18,Math.ceil(t.length/100)*15+3);r++};
+  span(r++,1,W,'Instrucciones',{b:true,sz:12});
+  note('1. Arma cada capa como el dibujo de abajo (tarima vista desde arriba). El número es el orden en que se coloca cada caja.');
+  note(`2. Lo más pesado va abajo. No pasar de ${P.maxH} cm de alto ni ${fmt(P.maxKg)} kg.`);
+  const frag=p.items.filter(i=>!i.p.stack).map(i=>i.p.name);if(frag.length)note('3. No poner nada encima de: '+frag.join(', ')+' (no apilable).');
+  const cf=conflictsFor(p);if(cf.length)note('No mezclar en este pallet: '+cf.join(' · '));
+  note('Al terminar marca la columna ✓, escribe tu nombre y firma, y entrega esta hoja al responsable de carga.');
+  r++;
+  const cm=Math.max(5,Math.ceil(Math.max(P.L,P.W)/(W-4)/5)*5),nC=Math.ceil(P.L/cm),nR=Math.ceil(P.W/cm),base=3;
+  for(const d of draws){span(r,1,W,`Paso ${d.step}: ${d.it.p.name}, ${d.boxes} caja${d.boxes>1?'s':''} por capa${d.capas>1?' · repetir '+d.capas+' capas iguales':''}`,{b:true});r++;
+    const pt=pat(P.L,P.W,d.it.p.l,d.it.p.w),r0=r,grid={};
+    pt.r.slice(0,d.boxes).forEach(([x,y,w,h],i)=>{const c0=Math.floor(x/cm+.01),c1=Math.ceil((x+w)/cm-.01)-1,y0=Math.floor(y/cm+.01),y1=Math.ceil((y+h)/cm-.01)-1;
+      for(let yy=y0;yy<=y1;yy++)for(let xx=c0;xx<=c1;xx++)grid[yy+'_'+xx]={i,ctr:yy===Math.floor((y0+y1)/2)&&xx===Math.floor((c0+c1)/2)}});
+    for(let yy=0;yy<nR;yy++){for(let xx=0;xx<nC;xx++){const g=grid[yy+'_'+xx];
+        if(g){const bg=g.i%2?tint(d.c.color,.4):hx(d.c.color);sh.put(r0+yy,base+xx,g.ctr?g.i+1:'',{bg,fc:fcOn('#'+bg),b:true,al:'center',sz:10})}
+        else sh.put(r0+yy,base+xx,'',{bg:'D8C3A0'})}sh.h[r0+yy]=15}
+    sh.put(r0+nR,base,`↔ largo ${P.L} cm · ↕ ancho ${P.W} cm`,{fc:'666666',sz:9});r=r0+nR+2}
+  return sh}
+
+function xlsBook(ps,withSummary){const bk=XL();
+  if(withSummary){const sh=bk.sheet('Pedido');sh.land=true;Object.assign(sh.cols,{1:8,2:22,3:48,4:8,5:9,6:10,7:9,8:22,9:9});
+    const tc=ps.reduce((a,p)=>a+p.items.reduce((b,i)=>b+i.n,0),0),tk=ps.reduce((a,p)=>a+p.kg,0);
+    sh.put(1,1,/^pedido/i.test(S.ref||'')?S.ref.toUpperCase():'PEDIDO '+(S.ref||''),{b:true,sz:18}).merge(1,1,1,9);sh.h[1]=28;
+    sh.put(2,1,`${new Date().toLocaleDateString('es-BO')} · ${ps.length} pallets · ${tc} cajas · ${fmt(tk)} kg · pallet ${S.pallet.L} × ${S.pallet.W} cm`,{}).merge(2,1,2,9);
+    ['Pallet','Entrega','Contenido','Cajas','Alto cm','Peso kg','Camión','Encargado','Listo'].forEach((t,i)=>sh.put(4,i+1,t,HEAD));sh.h[4]=24;
+    let r=5;for(const p of ps){const cont=p.items.map(i=>`${i.n} × ${i.p.name}`).join('\n');
+      sh.put(r,1,'P'+(p.no||'?'),{...CELLC,b:true,sz:12});sh.put(r,2,stopTxt(p.stop),CELL);sh.put(r,3,cont,CELL);sh.put(r,4,p.items.reduce((a,i)=>a+i.n,0),CELLC);sh.put(r,5,p.h,CELLC);sh.put(r,6,Math.round(p.kg),CELLC);sh.put(r,7,p.tk||'',CELLC);sh.put(r,8,'',CELL);sh.put(r,9,'☐',{...CELLC,sz:16});sh.h[r]=Math.max(24,p.items.length*16+8);r++}
+    r++;if(R.trucks.length){sh.put(r++,1,'Orden para subir al camión (primero el fondo, junto a la cabina):',{b:true}).merge(r-1,1,r-1,9);
+      R.trucks.forEach((t,i)=>{sh.put(r,1,(R.trucks.length>1?`Camión ${i+1}: `:'')+t.place.flatMap(s=>[s.bot,s.top]).filter(Boolean).map(p=>'P'+p.no).join(' → '),{}).merge(r,1,r,9);r++})}
+    const {pairs}=relations();if(pairs.length){r++;sh.put(r++,1,'No juntar:',{b:true});for(const [a,b,v] of pairs){sh.put(r,1,`${prodsOf(a).join(', ')} con ${prodsOf(b).join(', ')}: ${LV[v].t.toLowerCase()}`,{wrap:true}).merge(r,1,r,9);r++}}}
+  for(const p of ps)palSheet(bk,p);
+  return bk.blob()}
+
+async function saveFile(name,blob){
+  if(dl){try{await dl.save({filename:name,data:blob});toast('Archivo descargado')}catch(e){toast(e?.code==='declined'?'Descarga cancelada':'No se pudo descargar aquí')}return}
+  try{const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);toast('Archivo descargado')}catch(e){toast('No se pudo descargar aquí')}}
 
 function copyPal(){const ps=[...R.pallets].sort((a,b)=>(a.no||1e9)-(b.no||1e9));let t=`*${S.ref||'PEDIDO'}* · ${ps.length} pallets\n`;
   for(const p of ps){t+=`\n*P${p.no||'?'}* · ${stopTxt(p.stop)}\n`;for(const {it,k,full,rem} of steps(p)){if(full)t+=`- ${full} capa${full>1?'s':''} de ${it.pl} cajas de ${it.p.name}${k?' (encima)':''}\n`;if(rem)t+=`- ${full?'última capa':'una capa'}: ${rem} cajas de ${it.p.name}\n`}t+=`  Alto ${p.h} cm · ${fmt(p.kg)} kg\n`}
@@ -447,7 +550,9 @@ document.addEventListener('click',e=>{
   if(a==='delCat')commit(()=>{const id=S.cats[i].id;S.cats.splice(i,1);for(const k of Object.keys(S.rules))if(k.split('|').includes(id))delete S.rules[k]});
   if(a==='copy')copyPlan();
   if(a==='copyPal')copyPal();
-  if(a==='exp'){try{const u=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));const l=document.createElement('a');l.href=u;l.download='carga-pallets-copia.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}catch(e){toast('No se pudo descargar aquí')}}
+  if(a==='xlsAll'){const ps=[...R.pallets].sort((x,y)=>(x.no||1e9)-(y.no||1e9));saveFile(fname('Pedido')+'.xlsx',xlsBook(ps,true))}
+  if(a==='xlsOne'){const pl=R.pallets.find(x=>x.no===i);if(pl)saveFile(fname('Pedido')+'-P'+i+'.xlsx',xlsBook([pl],false))}
+  if(a==='exp')saveFile('carga-pallets-copia.json',new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));
   if(a==='parse')parseAndGo();
   if(a==='done')commit(()=>{S.done=S.done||{};S.done[i]=!S.done[i]});
   if(a==='print'){if(art)toast('Para imprimir abre el sistema desde el link de GitHub');else try{window.print()}catch(e){}}
@@ -461,7 +566,8 @@ function copyPlan(){const T=S.truck;let t=`PLAN DE CARGA — ${TRUCKS[T.preset]?
   navigator.clipboard.writeText(t).then(()=>toast('Plan copiado'),()=>toast('No se pudo copiar'))}
 
 let art=null,tries=0;
-(function hook(){if(window.claude?.use){window.claude.use('artifact').then(x=>{art=x}).catch(()=>{})}else if(tries++<40)setTimeout(hook,500)})();
+let dl=null;
+(function hook(){if(window.claude?.use){window.claude.use('artifact').then(x=>{art=x}).catch(()=>{});window.claude.use('downloads').then(x=>{dl=x}).catch(()=>{})}else if(tries++<40)setTimeout(hook,500)})();
 function doc(st){return '<!DOCTYPE html>\n<html lang="es"><head>'+SRC.head+'<style>'+SRC.css+'</style><script type="application/json" id="data">'+JSON.stringify(st).replace(/</g,'\\u003c')+'<\/script></head><body>'+SRC.shell+'<script>'+SRC.js+'<\/script></body></html>'}
 async function save(){if(!art){toast('Guardado en este navegador');dirty=false;persist();render();return}
   const st=JSON.parse(JSON.stringify(S));st.stamp=Date.now();
