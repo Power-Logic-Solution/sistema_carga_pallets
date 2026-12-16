@@ -384,7 +384,7 @@ function steps(p){const P=S.pallet,out=[];p.items.forEach((it,k)=>{const full=Ma
 function vArmado(R){const ps=[...R.pallets].sort((a,b)=>(a.no||1e9)-(b.no||1e9)),P=S.pallet,done=S.done||{};
   const nd=ps.filter(p=>done[p.no]).length,{pairs}=relations();
   if(!ps.length)return `<h2>Hoja de armado</h2><p>No hay pedido cargado.</p><a class="btnl" href="#nuevo">Cargar un pedido</a>`;
-  let h=`<div class="hrow" style="align-items:flex-end"><div><h2>${S.ref?esc(S.ref)+' · ':''}${ps.length} pallet${ps.length===1?'':'s'}</h2><p class="muted" style="margin:0">${nd} de ${ps.length} listos · pallet ${P.L} × ${P.W} cm, máximo ${P.maxH} cm de alto</p></div><div class="row noprint" style="margin:0"><button type="button" data-a="print">Imprimir</button><button type="button" class="pri" data-a="xlsAll">Excel del pedido</button><button type="button" data-a="copyPal">Copiar para WhatsApp</button><a class="btnl" href="#nuevo">Nuevo pedido</a></div></div>
+  let h=`<div class="hrow" style="align-items:flex-end"><div><h2>${S.ref?esc(S.ref)+' · ':''}${ps.length} pallet${ps.length===1?'':'s'}</h2><p class="muted" style="margin:0">${nd} de ${ps.length} listos · pallet ${P.L} × ${P.W} cm, máximo ${P.maxH} cm de alto</p></div><div class="row noprint" style="margin:0"><button type="button" data-a="print">Imprimir</button><button type="button" class="pri" data-a="pdfAll">PDF del pedido</button><button type="button" data-a="xlsAll">Excel del pedido</button><button type="button" data-a="copyPal">Copiar para WhatsApp</button><a class="btnl" href="#nuevo">Nuevo pedido</a></div></div>
   <div class="bar" style="height:12px;margin:12px 0 4px"><i style="width:${nd/ps.length*100}%"></i></div>`;
   if(R.warns.length)h+=`<div class="warn"><b>Revisar</b><ul>${R.warns.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
   if(pairs.length)h+=`<details class="note" style="max-width:none"><summary style="cursor:pointer;min-height:32px"><b>No juntar: ${pairs.length} regla${pairs.length>1?'s':''} en este pedido</b> (la app ya las respetó)</summary><ul style="margin:6px 0 0;padding-left:18px">${pairs.map(([a,b,v])=>`<li>${prodsOf(a).map(esc).join(', ')} con ${prodsOf(b).map(esc).join(', ')}: <b>${LV[v].s.toLowerCase()}</b></li>`).join('')}</ul></details>`;
@@ -393,7 +393,7 @@ function vArmado(R){const ps=[...R.pallets].sort((a,b)=>(a.no||1e9)-(b.no||1e9))
       if(full)st.push(`<li><div class="stp">${layerSvg(P.L,P.W,pt,it.pl,col)}<div><span class="muted">Paso ${st.length+1}</span><br><b>${full} capa${full>1?'s':''} de ${it.pl} cajas</b><br>${esc(it.p.name)}${enc}</div></div></li>`);
       if(rem)st.push(`<li><div class="stp">${layerSvg(P.L,P.W,pt,rem,col)}<div><span class="muted">Paso ${st.length+1}</span><br><b>${full?'Última capa':'Una capa'}: ${rem} caja${rem>1?'s':''}</b><br>${esc(it.p.name)}${full?'':enc}</div></div></li>`)}
     const dn=!!done[p.no];
-    return `<article class="pc wkc${dn?' dn':''}"><h4><span class="pn">P${p.no||'?'}</span><span>${esc(stopTxt(p.stop))}${R.trucks.length>1&&p.tk?' · camión '+p.tk:''}</span></h4><ol class="steps">${st.join('')}</ol><p class="fin">Alto final <b>${p.h} cm</b> · Peso <b>${fmt(p.kg)} kg</b>${p.up?' · va arriba de otro pallet':''}</p><button type="button" class="noprint" data-a="xlsOne" data-i="${p.no}" style="width:100%;margin-bottom:8px">Excel de este pallet</button><button type="button" class="okb${dn?' on':''}" data-a="done" data-i="${p.no}" aria-pressed="${dn}">${dn?'✓ Listo':'Marcar listo'}</button></article>`}).join('')}</div>`;
+    return `<article class="pc wkc${dn?' dn':''}"><h4><span class="pn">P${p.no||'?'}</span><span>${esc(stopTxt(p.stop))}${R.trucks.length>1&&p.tk?' · camión '+p.tk:''}</span></h4><ol class="steps">${st.join('')}</ol><p class="fin">Alto final <b>${p.h} cm</b> · Peso <b>${fmt(p.kg)} kg</b>${p.up?' · va arriba de otro pallet':''}</p><div class="noprint" style="display:flex;gap:8px;margin-bottom:8px"><button type="button" data-a="pdfOne" data-i="${p.no}" style="flex:1">PDF de este pallet</button><button type="button" data-a="xlsOne" data-i="${p.no}" style="flex:1">Excel</button></div><button type="button" class="okb${dn?' on':''}" data-a="done" data-i="${p.no}" aria-pressed="${dn}">${dn?'✓ Listo':'Marcar listo'}</button></article>`}).join('')}</div>`;
   if(R.trucks.length)h+=`<h3>Orden para subir al camión</h3><p class="muted">Primero los del fondo (junto a la cabina) y al final los de la puerta.</p>${R.trucks.map((t,i)=>`<p><b>${R.trucks.length>1?'Camión '+(i+1)+': ':''}</b>${t.place.flatMap(s=>[s.bot,s.top]).filter(Boolean).map(p=>'P'+p.no).join(' → ')}</p>`).join('')}`;
   return h}
 
@@ -496,6 +496,100 @@ function xlsBook(ps,withSummary){const bk=XL();
   for(const p of ps)palSheet(bk,p);
   return bk.blob()}
 
+// ---- PDF (sin librerías): una página por pallet ----
+const PDFW=(()=>{const HW=[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584],
+  BW=[278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584];
+  const MAP={'→':'->','↔':'<->','↕':'','✓':'v','☐':'','–':'-','—':'-','“':'"','”':'"','‘':"'",'’':"'",'…':'...'};
+  const clean=s=>String(s??'').replace(/[→↔↕✓☐–—“”‘’…]/g,c=>MAP[c]).replace(/[^\x20-\x7e\xa0-\xff\n]/g,'');
+  const base=c=>{const d=c.normalize('NFD')[0];return d&&d.charCodeAt(0)<127?d:'o'};
+  const tw=(s,sz,b)=>{let w=0;for(const ch of clean(s)){let c=ch.charCodeAt(0);if(c>126)c=base(ch).charCodeAt(0);w+=(b?BW:HW)[c-32]||556}return w*sz/1000};
+  const rgb=h=>{h=String(h||'#999').replace('#','');if(h.length===3)h=h.split('').map(x=>x+x).join('');return[0,2,4].map(i=>(parseInt(h.slice(i,i+2),16)/255).toFixed(3)).join(' ')};
+  const esc=s=>clean(s).replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');
+  function doc(){const pages=[];let c=null;const H=842;
+    const P={W:595,H,
+      page(){c=[];pages.push(c);return P},
+      rect(x,y,w,h,fill,stroke,lw,dash){c.push('q');if(dash)c.push('[3 3] 0 d');if(fill)c.push(rgb(fill)+' rg');if(stroke)c.push(rgb(stroke)+' RG '+(lw||.6)+' w');c.push(`${x.toFixed(2)} ${(H-y-h).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re ${fill&&stroke?'B':fill?'f':'S'}`);c.push('Q');return P},
+      line(x1,y1,x2,y2,col,lw){c.push(`q ${rgb(col||'#000')} RG ${lw||.6} w ${x1.toFixed(2)} ${(H-y1).toFixed(2)} m ${x2.toFixed(2)} ${(H-y2).toFixed(2)} l S Q`);return P},
+      text(x,y,s,sz,o={}){const b=!!o.b;let xx=x;const w=tw(s,sz,b);if(o.al==='r')xx=x-w;if(o.al==='c')xx=x-w/2;
+        c.push(`BT /${b?'F2':'F1'} ${sz} Tf ${rgb(o.col||'#111111')} rg ${xx.toFixed(2)} ${(H-y).toFixed(2)} Td (${esc(s)}) Tj ET`);return P},
+      wrap(s,w,sz,b){const out=[];for(const par of clean(s).split('\n')){let l='';for(const wd of par.split(' ')){const t=l?l+' '+wd:wd;if(tw(t,sz,b)>w&&l){out.push(l);l=wd}else l=t}out.push(l)}return out},
+      para(x,y,s,w,sz,o={}){const ls=P.wrap(s,w,sz,o.b),lh=o.lh||sz*1.3;ls.forEach((l,i)=>P.text(x,y+i*lh,l,sz,o));return ls.length*lh},
+      tw,
+      blob(){const objs=[];const add=s=>{objs.push(s);return objs.length};
+        const cat=add(''),pg=add(''),f1=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'),f2=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+        const kids=pages.map(cs=>{const st=cs.join('\n');const ci=add(`<< /Length ${st.length} >>\nstream\n${st}\nendstream`);return add(`<< /Type /Page /Parent ${pg} 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> >> /Contents ${ci} 0 R >>`)});
+        objs[cat-1]=`<< /Type /Catalog /Pages ${pg} 0 R >>`;objs[pg-1]=`<< /Type /Pages /Kids [${kids.map(k=>k+' 0 R').join(' ')}] /Count ${kids.length} >>`;
+        let out='%PDF-1.4\n%\xe2\xe3\xcf\xd3\n';const off=[];objs.forEach((o,i)=>{off.push(out.length);out+=`${i+1} 0 obj\n${o}\nendobj\n`});
+        const xr=out.length;out+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`+off.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${objs.length+1} /Root ${cat} 0 R >>\nstartxref\n${xr}\n%%EOF`;
+        const u=new Uint8Array(out.length);for(let i=0;i<out.length;i++)u[i]=out.charCodeAt(i)&255;return new Blob([u],{type:'application/pdf'})}};
+    return P}
+  return{doc}})();
+
+function pdfPallet(D,p){const P=S.pallet,M=40,W=D.W-2*M,tot=p.items.reduce((a,i)=>a+i.n,0);D.page();let y=M+20;
+  D.text(M,y,'PALLET P'+(p.no||'?'),26,{b:true});if(S.ref)D.text(D.W-M,y-6,'Pedido: '+S.ref,11,{b:true,al:'r'});
+  D.text(D.W-M,y+8,new Date().toLocaleDateString('es-BO'),9,{al:'r',col:'#666666'});y+=20;
+  D.text(M,y,stopTxt(p.stop)+(p.tk?' · camión '+p.tk:'')+(p.up?' · va arriba de otro pallet':''),12,{b:true});y+=15;
+  D.text(M,y,`Pallet ${P.L} × ${P.W} cm · ${tot} cajas · alto final ${p.h} cm · peso ${fmt(p.kg)} kg`,10,{col:'#333333'});y+=26;
+  D.text(M,y,'Encargado:',10,{b:true});D.line(M+58,y+2,M+250,y+2,'#555555');D.text(M+266,y,'Fecha:',10,{b:true});D.line(M+300,y+2,M+380,y+2,'#555555');D.text(M+392,y,'Firma:',10,{b:true});D.line(M+426,y+2,M+W,y+2,'#555555');y+=20;
+  // tabla de pasos
+  const cols=[['Paso',30],['Producto',170],['Cajas',40],['Capas',40],['Por capa',46],['Dónde va',134],['',55]];cols[6][1]=W-cols.slice(0,6).reduce((a,c)=>a+c[1],0);
+  let x=M;D.rect(M,y,W,18,'#1f2933');cols.forEach(([t,w])=>{D.text(x+w/2,y+12.5,t||'Hecho',8.5,{b:true,al:'c',col:'#ffffff'});x+=w});y+=18;
+  const draws=[];let n=0;
+  for(const {it,k,full,rem} of steps(p)){const c=cat(it.p.cat);
+    const add=(cj,capas,por,ubi,boxes)=>{n++;const nl=D.wrap(it.p.name,cols[1][1]-10,9,true),ul=D.wrap(ubi,cols[5][1]-10,8.5),h=Math.max(24,Math.max(nl.length,ul.length)*11+10);
+      x=M;D.rect(M,y,W,h,null,'#9aa5b1',.6);D.rect(M+cols[0][1],y,5,h,c.color);
+      const vals=[String(n),null,String(cj),String(capas),String(por),null,null];
+      cols.forEach(([t,w],i)=>{if(i)D.line(x,y,x,y+h,'#9aa5b1',.6);
+        if(i===1)nl.forEach((l,j)=>D.text(x+9,y+14+j*11,l,9,{b:true}));
+        else if(i===5)ul.forEach((l,j)=>D.text(x+5,y+14+j*11,l,8.5));
+        else if(i===6)D.rect(x+w/2-6,y+h/2-6,12,12,null,'#111111',1);
+        else D.text(x+w/2,y+h/2+3.5,vals[i],i===0?11:10,{b:i===0,al:'c'});x+=w});
+      y+=h;draws.push({n,it,boxes,c,capas})};
+    if(full)add(full*it.pl,full,it.pl,k?'Encima de lo anterior':'Abajo, sobre la tarima',it.pl);
+    if(rem)add(rem,1,rem,full?'Última capa, encima':(k?'Encima de lo anterior':'Abajo, sobre la tarima'),rem)}
+  y+=14;
+  // instrucciones
+  const ins=['Arma cada capa como el dibujo (tarima vista desde arriba). El número es el orden en que se coloca cada caja.',`Lo más pesado va abajo. No pasar de ${P.maxH} cm de alto ni ${fmt(P.maxKg)} kg.`];
+  const frag=p.items.filter(i=>!i.p.stack).map(i=>i.p.name);if(frag.length)ins.push('No poner nada encima de: '+frag.join(', ')+' (no apilable).');
+  const cf=conflictsFor(p);if(cf.length)ins.push('No mezclar en este pallet: '+cf.join(' · ')+'.');
+  ins.push('Al terminar marca cada paso, escribe tu nombre y firma, y entrega esta hoja al responsable de carga.');
+  D.text(M,y,'Instrucciones',11,{b:true});y+=14;ins.forEach((t,i)=>{D.text(M,y,(i+1)+'.',9,{b:true});y+=D.para(M+14,y,t,W-14,9)+2});y+=8;
+  // dibujos: vistas desde arriba (izquierda) y de costado (derecha)
+  const sideW=110,areaW=W-sideW-20,areaH=D.H-M-14-y,nd=draws.length,colsN=nd>2?2:1,rows=Math.ceil(nd/colsN),cellW=(areaW-(colsN-1)*14)/colsN,cellH=areaH/rows-4;
+  draws.forEach((d,i)=>{const cx=M+(i%colsN)*(cellW+14),cy=y+Math.floor(i/colsN)*(cellH+4);
+    D.text(cx,cy+10,`Paso ${d.n}: ${d.boxes} caja${d.boxes>1?'s':''} por capa`+(d.capas>1?` · repetir ${d.capas} capas`:''),9,{b:true});
+    const sc=Math.min(cellW/P.L,(cellH-30)/P.W),ox=cx,oy=cy+16,pt=pat(P.L,P.W,d.it.p.l,d.it.p.w),fc=txtOn(d.c.color);
+    D.rect(ox,oy,P.L*sc,P.W*sc,'#c9a571','#111111',1.2);
+    pt.r.forEach(([bx,by,bw,bh],k)=>{if(k<d.boxes){D.rect(ox+bx*sc+.8,oy+by*sc+.8,bw*sc-1.6,bh*sc-1.6,k%2?'#'+tint(d.c.color,.35):d.c.color,'#111111',.7);
+        const fs=Math.max(7,Math.min(16,Math.min(bw,bh)*sc*.4));D.text(ox+(bx+bw/2)*sc,oy+(by+bh/2)*sc+fs*.35,String(k+1),fs,{b:true,al:'c',col:k%2?'#111111':fc})}
+      else D.rect(ox+bx*sc+2,oy+by*sc+2,bw*sc-4,bh*sc-4,null,'#555555',.6,true)});
+    D.text(ox,oy+P.W*sc+10,`largo ${P.L} cm × ancho ${P.W} cm`,7.5,{col:'#666666'})});
+  // vista de costado
+  const sx=M+W-sideW,sy=y,sh=areaH-30,scH=sh/Math.max(P.maxH,p.h);D.text(sx,sy+10,'De costado',9,{b:true});
+  const baseY=sy+16+sh,tar=(P.h||15)*scH;let top=baseY-tar;D.rect(sx+10,top,sideW-30,tar,'#c9a571','#111111',.8);
+  D.line(sx+4,baseY-P.maxH*scH,sx+sideW-14,baseY-P.maxH*scH,'#e5281e',.8);D.text(sx+sideW-12,baseY-P.maxH*scH+3,P.maxH+' cm',7,{col:'#e5281e'});
+  const seps=[],lbl=[];
+  for(const d of draws){const lh=d.it.p.h*scH,g0=top;for(let j=0;j<d.capas;j++){top-=lh;D.rect(sx+10,top,sideW-30,lh,d.c.color,'#111111',.5)}
+    seps.push(top);const fs=Math.min(8.5,Math.max(5.5,(g0-top)*.6));lbl.push([(top+g0)/2+fs*.35,'Paso '+d.n,fs,txtOn(d.c.color)])}
+  seps.forEach(t=>D.line(sx+10,t,sx+sideW-20,t,'#111111',2));lbl.forEach(([yy,t,fs,col])=>D.text(sx+10+(sideW-30)/2,yy,t,fs,{b:true,al:'c',col}))
+}
+function pdfBook(ps,withSummary){const D=PDFW.doc();
+  if(withSummary){const M=40,W=D.W-2*M;D.page();let y=M+20;const tc=ps.reduce((a,p)=>a+p.items.reduce((b,i)=>b+i.n,0),0),tk=ps.reduce((a,p)=>a+p.kg,0);
+    D.text(M,y,/^pedido/i.test(S.ref||'')?S.ref.toUpperCase():'PEDIDO '+(S.ref||''),22,{b:true});y+=18;
+    D.text(M,y,`${new Date().toLocaleDateString('es-BO')} · ${ps.length} pallets · ${tc} cajas · ${fmt(tk)} kg · pallet ${S.pallet.L} × ${S.pallet.W} cm`,10,{col:'#333333'});y+=18;
+    const cols=[['Pallet',40],['Entrega',110],['Contenido',190],['Alto',36],['Peso',44],['Camión',40],['Encargado',0]];cols[6][1]=W-cols.slice(0,6).reduce((a,c)=>a+c[1],0);
+    const head=()=>{let x=M;D.rect(M,y,W,18,'#1f2933');cols.forEach(([t,w])=>{D.text(x+w/2,y+12.5,t,8.5,{b:true,al:'c',col:'#ffffff'});x+=w});y+=18};head();
+    for(const p of ps){const cl=p.items.flatMap(i=>D.wrap(`${i.n} × ${i.p.name}`,cols[2][1]-8,8.5)),el=D.wrap(stopTxt(p.stop),cols[1][1]-8,8.5),h=Math.max(20,Math.max(cl.length,el.length)*10.5+8);
+      if(y+h>D.H-M){D.page();y=M;head()}
+      let x=M;D.rect(M,y,W,h,null,'#9aa5b1',.6);const v=['P'+(p.no||'?'),null,null,p.h+' cm',fmt(p.kg)+' kg',String(p.tk||''),''];
+      cols.forEach(([t,w],i)=>{if(i)D.line(x,y,x,y+h,'#9aa5b1',.6);if(i===1)el.forEach((l,j)=>D.text(x+4,y+13+j*10.5,l,8.5));else if(i===2)cl.forEach((l,j)=>D.text(x+4,y+13+j*10.5,l,8.5));else D.text(x+w/2,y+h/2+3.5,v[i],i?8.5:10,{b:!i,al:'c'});x+=w});y+=h}
+    y+=18;if(R.trucks.length){if(y>D.H-100){D.page();y=M+10}D.text(M,y,'Orden para subir al camión (primero el fondo, junto a la cabina):',10,{b:true});y+=14;
+      R.trucks.forEach((t,i)=>{y+=D.para(M,y,(R.trucks.length>1?`Camión ${i+1}: `:'')+t.place.flatMap(s=>[s.bot,s.top]).filter(Boolean).map(p=>'P'+p.no).join(' -> '),W,9.5)+2})}
+    const {pairs}=relations();if(pairs.length){y+=10;if(y>D.H-80){D.page();y=M+10}D.text(M,y,'No juntar:',10,{b:true});y+=14;
+      for(const [a,b,v] of pairs){if(y>D.H-M){D.page();y=M+10}y+=D.para(M,y,`${prodsOf(a).join(', ')} con ${prodsOf(b).join(', ')}: ${LV[v].t.toLowerCase()}`,W,9)+2}}}
+  for(const p of ps)pdfPallet(D,p);
+  return D.blob()}
+
 async function saveFile(name,blob){
   if(dl){try{await dl.save({filename:name,data:blob});toast('Archivo descargado')}catch(e){toast(e?.code==='declined'?'Descarga cancelada':'No se pudo descargar aquí')}return}
   try{const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);toast('Archivo descargado')}catch(e){toast('No se pudo descargar aquí')}}
@@ -550,6 +644,8 @@ document.addEventListener('click',e=>{
   if(a==='delCat')commit(()=>{const id=S.cats[i].id;S.cats.splice(i,1);for(const k of Object.keys(S.rules))if(k.split('|').includes(id))delete S.rules[k]});
   if(a==='copy')copyPlan();
   if(a==='copyPal')copyPal();
+  if(a==='pdfAll'){const ps=[...R.pallets].sort((x,y)=>(x.no||1e9)-(y.no||1e9));saveFile(fname('Pedido')+'.pdf',pdfBook(ps,true))}
+  if(a==='pdfOne'){const pl=R.pallets.find(x=>x.no===i);if(pl)saveFile(fname('Pedido')+'-P'+i+'.pdf',pdfBook([pl],false))}
   if(a==='xlsAll'){const ps=[...R.pallets].sort((x,y)=>(x.no||1e9)-(y.no||1e9));saveFile(fname('Pedido')+'.xlsx',xlsBook(ps,true))}
   if(a==='xlsOne'){const pl=R.pallets.find(x=>x.no===i);if(pl)saveFile(fname('Pedido')+'-P'+i+'.xlsx',xlsBook([pl],false))}
   if(a==='exp')saveFile('carga-pallets-copia.json',new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));

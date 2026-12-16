@@ -5,6 +5,7 @@ Aplicación web de **Power Logic Solutions** para planificar la carga de pallets
 ## Qué hace
 - **Nuevo pedido:** se pega el pedido tal como llegó (Excel, WhatsApp o correo; por ejemplo "120 aceite de motor"). Reconoce los productos guardados y solo pide medidas de los productos nuevos.
 - **Hoja de armado para los obreros:** cada pallet paso a paso, con el dibujo de cada capa y las cajas numeradas, casilla de "Listo", orden para subir al camión, impresión y copia para WhatsApp.
+- **PDF por pallet:** botón "PDF del pedido" (resumen + una página por pallet) y "PDF de este pallet". Cada página trae Encargado/Fecha/Firma, los pasos con casilla para marcar, qué no mezclar, el dibujo de cada capa con las cajas numeradas y la vista de costado.
 - **Excel para cada encargado:** botón "Excel del pedido" (resumen con columna Encargado/Listo + una hoja por pallet) y "Excel de este pallet". Cada hoja trae Encargado/Fecha/Firma, los pasos con casilla para marcar, instrucciones de qué no mezclar y el dibujo de cada capa. Lista para imprimir.
 - **Cargar listado:** pegar desde Excel o subir un archivo Excel/CSV con los productos (producto, categoría, cantidad, medidas, peso, entrega).
 - **Pallets:** calcula cuántas cajas entran por capa y por pallet, arma pallets mixtos solo con productos compatibles y muestra cómo acomodar cada pallet (vista desde arriba y de costado).
