@@ -18,6 +18,10 @@ Los datos se guardan en el navegador de cada usuario.
 
 > Las restricciones que vienen cargadas y las medidas de los camiones son ejemplos. Verifícalas con la hoja de seguridad (SDS) de cada producto, con la normativa de transporte de mercancías peligrosas que corresponda y con las medidas reales del camión.
 
+## Guía de uso
+Guía en PDF paso a paso: [Guia-uso-Sistema-carga-de-pallets.pdf](Guia-uso-Sistema-carga-de-pallets.pdf)
+(en la página: https://power-logic-solution.github.io/sistema_carga_pallets/Guia-uso-Sistema-carga-de-pallets.pdf)
+
 ## Uso
 Es un solo archivo `index.html`, sin instalación. Se puede publicar con GitHub Pages o abrir directamente en el navegador.
 
