@@ -19,6 +19,13 @@ Los datos se guardan en el navegador de cada usuario.
 
 > Las restricciones que vienen cargadas y las medidas de los camiones son ejemplos. Verifícalas con la hoja de seguridad (SDS) de cada producto, con la normativa de transporte de mercancías peligrosas que corresponda y con las medidas reales del camión.
 
+## Propuesta comercial
+Propuesta para empresas (piloto, implementación, mensualidad y condiciones): [Propuesta-comercial-Sistema-carga-de-pallets.pdf](Propuesta-comercial-Sistema-carga-de-pallets.pdf)
+(en la página: https://power-logic-solution.github.io/sistema_carga_pallets/Propuesta-comercial-Sistema-carga-de-pallets.pdf)
+
+## Demostración
+En la página pública el sistema funciona como demo durante 7 días en cada navegador. Después muestra un mensaje para contactar a Power Logic Solutions. Se puede activar con un código de activación.
+
 ## Guía de uso
 Guía en PDF paso a paso: [Guia-uso-Sistema-carga-de-pallets.pdf](Guia-uso-Sistema-carga-de-pallets.pdf)
 (en la página: https://power-logic-solution.github.io/sistema_carga_pallets/Guia-uso-Sistema-carga-de-pallets.pdf)
