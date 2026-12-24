@@ -392,12 +392,12 @@ async function fileRows(f){if(/\.xlsx?$/i.test(f.name)){const X=await loadXLSX()
 async function readSku(f){const m=$('#skumsg');m.textContent='Leyendo '+f.name+'…';
   try{const text=await fileRows(f),rows=splitRows(text);let hi=rows.findIndex(r=>r.filter(c=>/larg|anch|alt|peso|kg|material|codigo|descrip/.test(norm(c))).length>=2);if(hi<0)throw 0;
     const hd=rows[hi].map(norm),col=re=>hd.findIndex(h=>re.test(h));
-    const ic=col(/^material$|^codigo|^cod\.?$|^cod |^sku$/),inm=col(/descrip|texto|nombre|producto|articulo/),il=col(/^larg|^long/),iw=col(/^anch/),ih=col(/^alt/),ik=col(/peso|kg/),idm=col(/medida|dimens/);
-    const body=rows.slice(hi+1);let L=body.map(r=>{let l=num(r[il]),w=num(r[iw]),h=num(r[ih]);if(idm>=0&&!(l&&w&&h)){const x=String(r[idm]).replace(/,/g,'.').match(/([\d.]+)\s*[x×*]\s*([\d.]+)\s*[x×*]\s*([\d.]+)/i);if(x){l=+x[1];w=+x[2];h=+x[3]}}return{code:ic>=0?String(r[ic]).trim().replace(/\.0$/,''):'',name:inm>=0?String(r[inm]).trim():'',l,w,h,kg:num(r[ik])}}).filter(x=>(x.code||x.name)&&x.l&&x.w&&x.h);
+    const ic=col(/^material$|^codigo|^cod\.?$|^cod |^sku$/),inm=col(/descrip|texto|nombre|producto|articulo/),il=col(/^larg|^long/),iw=col(/^anch/),ih=col(/^alt/),ik=col(/peso|kg/),idm=col(/medida|dimens/),ist=col(/apil/);
+    const body=rows.slice(hi+1);let L=body.map(r=>{let l=num(r[il]),w=num(r[iw]),h=num(r[ih]);if(idm>=0&&!(l&&w&&h)){const x=String(r[idm]).replace(/,/g,'.').match(/([\d.]+)\s*[x×*]\s*([\d.]+)\s*[x×*]\s*([\d.]+)/i);if(x){l=+x[1];w=+x[2];h=+x[3]}}const sv=ist>=0?norm(r[ist]):'';return{code:ic>=0?String(r[ic]).trim().replace(/\.0$/,''):'',name:inm>=0?String(r[inm]).trim():'',l,w,h,kg:num(r[ik]),stack:sv?!/^(no|n|0|false|falso)$/.test(sv):undefined}}).filter(x=>(x.code||x.name)&&x.l&&x.w&&x.h);
     if(!L.length)throw 0;
     const hu=hd.join(' '),med=L.map(x=>Math.max(x.l,x.w,x.h)).sort((a,b)=>a-b)[L.length>>1];const f2=/\(mm\)|\bmm\b/.test(hu)||med>150?.1:/\(m\)|\bmts?\b/.test(hu)||med<3?100:1;
     const gk=/\(g\)|gramos|\bgr\b/.test(hu)?.001:1;let up=0,nw=0;
-    commit(()=>{for(const x of L){const d={l:Math.round(x.l*f2*10)/10,w:Math.round(x.w*f2*10)/10,h:Math.round(x.h*f2*10)/10,est:false};if(x.kg)d.kg=Math.round(x.kg*gk*1000)/1000;
+    commit(()=>{for(const x of L){const d={l:Math.round(x.l*f2*10)/10,w:Math.round(x.w*f2*10)/10,h:Math.round(x.h*f2*10)/10,est:false};if(x.kg)d.kg=Math.round(x.kg*gk*1000)/1000;if(x.stack!==undefined)d.stack=x.stack;
       let p=(x.code&&S.prods.find(q=>q.code&&String(q.code)===x.code))||(x.name&&S.prods.find(q=>norm(q.name)===norm(x.name)));
       if(p){Object.assign(p,d);up++}else{S.prods.push({id:nid('p'),name:x.name||x.code,code:x.code||undefined,cat:catGuess(x.name)||S.cats.find(c=>c.id==='gen')?.id||S.cats[0].id,stack:true,kg:d.kg||0,...d});nw++}}});
     toast(`Base cargada: ${up} actualizados, ${nw} nuevos`)}
