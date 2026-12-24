@@ -366,8 +366,20 @@ function vNuevo(){return `<h2>Nuevo pedido</h2><p class="muted">Pega el pedido t
   <div class="form" style="max-width:560px"><div style="grid-column:1/-1"><label for="ref">Pedido o cliente</label><input id="ref" placeholder="Ej.: Pedido 1045, Distribuidora Sur"></div></div>
   <label for="paste" style="margin-top:12px">Pedido</label><textarea id="paste" rows="9" spellcheck="false" placeholder="120 Aceite de motor 5 L&#10;Thinner 4 L: 60&#10;200 cajas de aceite comestible"></textarea>
   <div class="row"><button type="button" class="pri" data-a="parse" style="min-height:52px;font-size:17px;padding:0 26px">Armar pallets</button><label class="filebtn">Subir Excel o CSV<input type="file" id="file" accept=".xlsx,.xls,.csv,.txt"></label><button type="button" data-a="tpl">Copiar plantilla</button><span class="muted" id="fmsg"></span></div><div id="prev"></div>
+  ${vPrueba()}
   <h3>Pedido actual${S.ref?': '+esc(S.ref):''}</h3>${vPedido().replace(/^<h2>[\s\S]*?<\/h2><p class="muted">[\s\S]*?<\/p>/,'')}`}
 
+function vPrueba(){const T=S.test||{n:30,a:5,b:60,c:1,fam:''},fams=[...new Set(S.prods.map(p=>p.fam).filter(Boolean))].sort();
+  const n=(id,k,l,min,max)=>`<div><label for="${id}">${l}</label><input id="${id}" type="number" min="${min}" max="${max}" step="1" value="${T[k]}"></div>`;
+  return `<section class="truckcard" style="margin-top:22px"><h3 style="margin-top:0">Pedido de prueba</h3><p class="muted" style="margin-top:0">Arma un pedido al azar con los artículos guardados para probar cómo arma los pallets y qué transporte elige. Puedes generar otro las veces que quieras.</p>
+  <div class="form" style="max-width:820px">${n('tn','n','Artículos distintos',1,500)}${n('ta','a','Cajas mínimo por artículo',1,9999)}${n('tb','b','Cajas máximo por artículo',1,9999)}${n('tc','c','Clientes / entregas',1,9)}${fams.length?`<div style="grid-column:span 2"><label for="tf">Familia</label><select id="tf"><option value="">Todas</option>${fams.map(x=>`<option${x===T.fam?' selected':''}>${esc(x)}</option>`).join('')}</select></div>`:''}</div>
+  <div class="row"><button type="button" class="pri" data-a="genTest" style="min-height:48px">Generar pedido de prueba</button><span class="muted">${S.prods.filter(p=>p.l&&p.w&&p.h&&p.kg).length} artículos con medidas disponibles</span></div></section>`}
+function genTest(){const g=id=>Math.floor(num($('#'+id)?.value)),T={n:Math.max(1,g('tn')||30),a:Math.max(1,g('ta')||1),b:Math.max(1,g('tb')||1),c:Math.min(9,Math.max(1,g('tc')||1)),fam:$('#tf')?.value||''};if(T.b<T.a)[T.a,T.b]=[T.b,T.a];
+  const pool=S.prods.filter(p=>p.l&&p.w&&p.h&&p.kg&&capOf(p).per&&(!T.fam||p.fam===T.fam));if(!pool.length){toast('No hay artículos con medidas para esa familia');return}
+  for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+  const pick=pool.slice(0,Math.min(T.n,pool.length)),d=new Date(),pad=x=>String(x).padStart(2,'0');
+  commit(()=>{S.test=T;S.order=pick.map((p,k)=>({pid:p.id,qty:T.a+Math.floor(Math.random()*(T.b-T.a+1)),stop:1+(k%T.c)}));S.done={};S.ref=`Pedido de prueba ${pad(d.getDate())}/${pad(d.getMonth()+1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;S.stopNames={};for(let k=1;k<=T.c;k++)S.stopNames[k]=T.c>1?'Cliente '+k:'Cliente de prueba'});
+  toast(`Pedido de prueba: ${pick.length} artículos`);location.hash='plan';scrollTo(0,0)}
 function showPreview(){const pr=$('#prev');if(!parsed){pr.innerHTML='';return}
   if(!parsed.length){pr.innerHTML='<div class="warn">No encontré productos. Escribe un producto por línea con su cantidad, por ejemplo: 120 Aceite de motor.</div>';return}
   const bad=parsed.map((r,i)=>[r,i]).filter(([r])=>r.miss.length),okN=parsed.length-bad.length;
@@ -722,6 +734,7 @@ document.addEventListener('click',e=>{
   if(a==='done')commit(()=>{S.done=S.done||{};S.done[i]=!S.done[i]});
   if(a==='print'){if(art)toast('Para imprimir abre el sistema desde el link de GitHub');else try{window.print()}catch(e){}}
   if(a==='importList')importList();
+  if(a==='genTest')genTest();
   if(a==='estAll'){for(const r of parsed||[]){if(!r.miss.length)continue;const e=estimar(r.name);if(!e)continue;if(!(r.l&&r.w&&r.h)){r.l=e.l;r.w=e.w;r.h=e.h;r.est=true}if(!r.kg){r.kg=e.kg;r.est=true}if(!r.cat&&!r.newCat)r.cat=catGuess(r.name)}importList()}
   if(a==='tpl')navigator.clipboard.writeText('Producto\tCategoría\tCantidad\tLargo cm\tAncho cm\tAlto cm\tPeso kg\tEntrega\tApilable\nAceite de motor 5 L\tAceites\t120\t40\t30\t28\t19\t1\tsi').then(()=>toast('Plantilla copiada: pégala en Excel'),()=>toast('No se pudo copiar'))});
 window.addEventListener('hashchange',render);
