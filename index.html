@@ -277,13 +277,13 @@ function vPedido(){const big=S.prods.length>80;const opts=sel=>S.prods.map(p=>`<
 
 function vProductos(){const copts=sel=>S.cats.map(c=>`<option value="${esc(c.id)}"${c.id===sel?' selected':''}>${esc(c.name)}</option>`).join('');
   const ne=S.prods.filter(p=>p.est).length;
-  const q=norm(UIq.p||''),idx=S.prods.map((p,i)=>i).filter(i=>!q||norm(S.prods[i].name+' '+(S.prods[i].code||'')+' '+(S.prods[i].fam||'')).includes(q)),shown=idx.slice(0,150);
+  const q=norm(UIq.p||''),idx=S.prods.map((p,i)=>i).filter(i=>!q||norm(S.prods[i].name+' '+(S.prods[i].code||'')+' '+(S.prods[i].fam||'')).includes(q)),shown=idx;
   return `<h2>Productos <span class="muted" style="font-size:.6em;font-weight:400">${S.prods.length} artículos</span></h2><p class="muted">Medidas de la caja o bulto en cm y peso en kg. Desmarca "Apilable" si no se puede poner nada encima (frágil): irá en una sola capa o arriba del pallet.</p>
   ${ne?`<div class="warn"><b>${ne} producto${ne>1?'s tienen':' tiene'} medidas estimadas</b> (marcados "estimado"). Sube la base de SKUs para usar las medidas y pesos reales.</div>`:''}
   <div class="row"><label class="filebtn">Subir base de SKUs (Excel o CSV)<input type="file" id="skufile" accept=".xlsx,.xls,.csv,.txt"></label><span class="muted" id="skumsg">Columnas: código (Material), descripción, largo, ancho, alto (cm, mm o m) y peso (kg) por caja.</span></div>
   <div class="row"><input id="pq" type="search" placeholder="Buscar por nombre, código o familia (ej. una marca o un código)" value="${esc(UIq.p||'')}" style="max-width:520px"></div><div class="scroll"><table><thead><tr><th>Nombre</th><th>Categoría</th><th class="n">Largo</th><th class="n">Ancho</th><th class="n">Alto</th><th class="n">Peso kg</th><th>Apilable</th><th class="n">Por pallet</th><th></th></tr></thead><tbody>${shown.map(i=>{const p=S.prods[i],c=capOf(p);
     return `<tr><td style="min-width:220px"><input id="p-n-${i}" data-f="prods.${i}.name" value="${esc(p.name)}">${p.code||p.est?`<span class="muted" style="font-size:13px">${p.code?'Cód. '+esc(p.code):''}${p.code&&p.est?' · ':''}${p.est?'<b style="color:var(--red)">estimado</b>':''}</span>`:''}</td><td style="min-width:170px"><select id="p-c-${i}" data-f="prods.${i}.cat">${copts(p.cat)}</select></td>${['l','w','h','kg'].map(k=>`<td style="width:86px"><input id="p-${k}-${i}" type="number" min="0" step="any" data-f="prods.${i}.${k}" value="${p[k]}"></td>`).join('')}<td><input id="p-s-${i}" type="checkbox" data-f="prods.${i}.stack"${p.stack?' checked':''} aria-label="Apilable"></td><td class="n">${c.per||'<span style="color:var(--red)">no entra</span>'}</td><td><button type="button" class="x" data-a="delProd" data-i="${i}">Borrar</button></td></tr>`}).join('')}</tbody></table></div>
-  ${idx.length>shown.length?`<p class="muted">Se muestran 150 de ${idx.length}. Escribe en el buscador para encontrar el resto.</p>`:''}
+  ${q?`<p class="muted">${idx.length} de ${S.prods.length} artículos con "${esc(UIq.p)}".</p>`:''}
   <div class="row"><button type="button" data-a="addProd">+ Nuevo producto</button></div>`}
 
 function vRestr(){const cs=S.cats;
