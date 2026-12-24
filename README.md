@@ -15,6 +15,7 @@ Aplicación web de **Power Logic Solutions** para planificar la carga de pallets
 - **Transporte disponible (Plan del camión):** se marca qué vehículos hay y cuántos de cada uno (Camión 14 pallets 11,2 t, Tráiler 26 pallets 19,8 t, Tráiler 28 pallets 21,4 t). El sistema elige la menor cantidad de vehículos que alcanza en pallets y peso, y avisa si lo disponible no alcanza.
 - **Picking de SAP:** acepta el picking tal como sale (Material, Texto breve, CtdTeórica, Ubic.proc., cliente). Junta las líneas del mismo SKU y muestra código y ubicación en la hoja de armado.
 - **Base de SKUs:** en Productos se sube un Excel/CSV con código, largo, ancho, alto (cm, mm o m) y peso por caja. Si falta, se puede simular con medidas estimadas desde la descripción (por ejemplo 12X850ML), marcadas como "estimado".
+- **Catálogo cargado:** trae 489 artículos del maestro de cajas (código, medidas, peso, familia y datos del pallet del maestro). En Productos se buscan por nombre, código o familia; en Nuevo pedido se sube el picking de SAP, se agregan artículos por código o nombre, o se genera un pedido de prueba.
 - **Camión y pallet:** medidas de camiones y pallets típicos o personalizados.
 - **Copia de seguridad:** permite descargar y cargar los datos en un archivo.
 
