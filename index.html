@@ -402,12 +402,31 @@ function importList(){for(const r of parsed)r.miss=missOf(r);const rows=parsed.f
   parsed=null;if(location.hash==='#armado')render();else location.hash='armado';scrollTo(0,0)}
 
 function loadXLSX(){return new Promise((ok,ko)=>{if(window.XLSX)return ok(window.XLSX);const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=()=>ok(window.XLSX);sc.onerror=ko;document.head.appendChild(sc)})}
+/* Lector de .xlsx propio (sin internet): ZIP + XML de la primera hoja */
+async function xlsxRows(buf){const u=new Uint8Array(buf),dv=new DataView(buf);let e=-1;for(let i=u.length-22;i>=Math.max(0,u.length-70000);i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break}if(e<0)throw new Error('zip');
+  const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const F={},td=new TextDecoder();
+  for(let k=0;k<n;k++){const m=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);F[td.decode(u.subarray(p+46,p+46+nl))]={m,cs,lo};p+=46+nl+xl+cl}
+  const get=async name=>{const f=F[name]||F[Object.keys(F).find(k=>k.toLowerCase()===name.toLowerCase())];if(!f)return null;const o=f.lo+30+dv.getUint16(f.lo+26,true)+dv.getUint16(f.lo+28,true),d=u.subarray(o,o+f.cs);
+    if(f.m===0)return td.decode(d);const r=new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw')));return td.decode(await r.arrayBuffer())};
+  const X=t=>new DOMParser().parseFromString(t,'application/xml'),tags=(d,t)=>[...d.getElementsByTagNameNS('*',t)];
+  let sheet='xl/worksheets/sheet1.xml';try{const wb=X(await get('xl/workbook.xml')),s1=tags(wb,'sheet')[0],rid=s1&&(s1.getAttribute('r:id')||[...s1.attributes].find(a=>/(^|:)id$/.test(a.name))?.value),rel=X(await get('xl/_rels/workbook.xml.rels'));
+    const t=tags(rel,'Relationship').find(r=>r.getAttribute('Id')===rid)?.getAttribute('Target');if(t)sheet=t.startsWith('/')?t.slice(1):'xl/'+t.replace(/^\.\//,'')}catch(x){}
+  const ss=[];const sx=await get('xl/sharedStrings.xml');if(sx)for(const si of tags(X(sx),'si'))ss.push(tags(si,'t').map(t=>t.textContent).join(''));
+  const sh=X(await get(sheet)),rows=[];
+  for(const r of tags(sh,'row')){const ri=+r.getAttribute('r')-1||rows.length,row=[];
+    for(const c of tags(r,'c')){const ref=c.getAttribute('r')||'',col=[...ref.replace(/\d+/g,'')].reduce((a,ch)=>a*26+ch.charCodeAt(0)-64,0)-1,t=c.getAttribute('t'),v=tags(c,'v')[0]?.textContent;
+      let val=t==='s'?ss[+v]:t==='inlineStr'?tags(c,'t').map(x=>x.textContent).join(''):t==='b'?(v==='1'?'TRUE':'FALSE'):t==='str'||t==='e'?(v||''):(v==null?'':(isFinite(+v)?+v:v));row[col<0?row.length:col]=val}
+    rows[ri]=[...row].map(x=>x??'')}
+  return [...rows].map(r=>r||[])}
+const rowsTSV=rows=>rows.filter(r=>r.some(c=>String(c).trim())).map(r=>r.map(c=>String(c).replace(/[\t\n]/g,' ')).join('\t')).join('\n');
+async function xlsxText(f){const buf=await f.arrayBuffer();if(/\.xlsx$/i.test(f.name)||new Uint8Array(buf.slice(0,2))[0]===0x50){try{return rowsTSV(await xlsxRows(buf))}catch(e){}}
+  const X=await loadXLSX();const wb=X.read(buf);return rowsTSV(X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''}))}
 async function readFile(f){const m=$('#fmsg');m.textContent='Leyendo '+f.name+'…';
-  try{let text;if(/\.xlsx?$/i.test(f.name)){const X=await loadXLSX();const wb=X.read(await f.arrayBuffer());const rows=X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''});text=rows.filter(r=>r.some(c=>String(c).trim())).map(r=>r.map(c=>String(c).replace(/[\t\n]/g,' ')).join('\t')).join('\n')}else text=await f.text();
+  try{let text;if(/\.xlsx?$/i.test(f.name))text=await xlsxText(f);else text=await f.text();
     $('#paste').value=text;parseAndGo();m.textContent=f.name+' leído.'}
   catch(e){m.textContent='No se pudo leer el archivo. Prueba copiando y pegando desde Excel.'}}
 
-async function fileRows(f){if(/\.xlsx?$/i.test(f.name)){const X=await loadXLSX();const wb=X.read(await f.arrayBuffer());const rows=X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''});return rows.filter(r=>r.some(c=>String(c).trim())).map(r=>r.map(c=>String(c).replace(/[\t\n]/g,' ')).join('\t')).join('\n')}return f.text()}
+async function fileRows(f){if(/\.xlsx?$/i.test(f.name))return xlsxText(f);return f.text()}
 async function readSku(f){const m=$('#skumsg');m.textContent='Leyendo '+f.name+'…';
   try{const text=await fileRows(f),rows=splitRows(text);let hi=rows.findIndex(r=>r.filter(c=>/larg|anch|alt|peso|kg|material|codigo|descrip/.test(norm(c))).length>=2);if(hi<0)throw 0;
     const hd=rows[hi].map(norm),col=re=>hd.findIndex(h=>re.test(h)&&!/pallet|\bpal\b/.test(h)),colP=re=>hd.findIndex(h=>re.test(h));
